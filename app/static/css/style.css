@@ -1,0 +1,59 @@
+.navbar {
+display: flex;
+align-items: center;
+padding: 16px 40px;
+background-color: #15151e;
+border-bottom: 3px solid #e10600;
+}
+
+.navbar-brand {
+font-size: 24px;
+font-weight: 800;
+letter-spacing: 1px;
+color: #ffffff;
+margin-right: 60px;
+}
+
+.brand-accent {
+color: #e10600;
+}
+
+.navbar-nav {
+display: flex;
+align-items: center;
+list-style: none;
+margin: 0;
+padding: 0;
+}
+
+.mr-auto {
+margin-right: auto;
+}
+
+.nav-item {
+margin-right: 28px;
+}
+
+.nav-link {
+color: #d0d0d2;
+text-decoration: none;
+font-size: 13px;
+font-weight: 700;
+letter-spacing: 0.8px;
+transition: color 0.2s ease;
+}
+
+.nav-link:hover {
+color: #e10600;
+}
+
+.account-link {
+border: 1px solid #e10600;
+padding: 9px 16px;
+border-radius: 3px;
+}
+
+.account-link:hover {
+background-color: #e10600;
+color: #ffffff;
+}
