@@ -1,3 +1,8 @@
+h1 {
+    text-align: center;
+    color:#e10600;
+}
+
 .navbar {
 display: flex;
 align-items: center;
@@ -57,3 +62,4 @@ border-radius: 3px;
 background-color: #e10600;
 color: #ffffff;
 }
+

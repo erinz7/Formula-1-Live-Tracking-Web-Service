@@ -5,4 +5,6 @@ urlpatterns = [
     path('', views.home, name='home'),
     path('live.html', views.live, name='live'),
     path('schedule.html', views.schedule, name='schedule'),
+    path('drivers.html', views.drivers, name='drivers'),
+    path('standings.html', views.standings, name='standings'),
 ]
