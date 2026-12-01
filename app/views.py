@@ -11,7 +11,7 @@ def home(request):
     return render(home, 'app/home.html')
 
 def standings(request):
-    return render(standings, 'app/standings.html')
+    return render(standings, 'app/standings.html', {"season": SEASON})
 
 def live(request):
     return render(live, 'app/live.html')
@@ -25,10 +25,9 @@ def fetch_schedule(season):
     return resp.json()["MRData"]["RaceTable"]["Races"]
 
 def schedule(request):
-    season = "2026"
     races = cache.get_or_set(
-        f"f1_schedule_{season}",
-        lambda: fetch_schedule(season),
+        f"f1_schedule_{SEASON}",
+        lambda: fetch_schedule(SEASON),
         timeout = 60 * 60 * 6,  
     )
-    return render(request, "app/schedule.html", {"races": races, "season": season})
+    return render(request, "app/schedule.html", {"races": races, "season": SEASON})
