@@ -6,15 +6,17 @@
 
 <h1>{{ season }} F1 Schedule </h1>
 
-<table>
-  {% for r in races %}
-  <tr>
-    <td>{{ r.round }}</td>
-    <td>{{ r.raceName }}</td>
-    <td>{{ r.Circuit.Location.locality }}, {{ r.Circuit.Location.country }}</td>
-    <td>{{ r.date }} {{ r.time }}</td>
-  </tr>
-  {% endfor %}
-</table>
+<div class="container">
+    <div class="jumbotron">
+      <table>
+        {% for r in races %}
+        <tr>
+          <td>{{ r.round }}</td>
+          <td>{{ r.raceName }}</td>
+        </tr>
+        {% endfor %}
+      </table>
+    </div>
+</div>
 
 {% endblock %}
