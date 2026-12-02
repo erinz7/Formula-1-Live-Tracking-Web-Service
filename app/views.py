@@ -7,7 +7,8 @@ from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from app.models import Profile
-from app import openf1
+
+from .api import get_drivers, get_championship_standings
 
 JOLPICA_URL = "https://api.jolpi.ca/ergast/f1/{season}.json"
 HEADERS = {"User-Agent": "my-f1-tracker/0.1 (your-email@example.com)"}
@@ -48,4 +49,25 @@ def schedule(request):
         lambda: fetch_schedule(SEASON),
         timeout = 60 * 60 * 6,  
     )
-    return render(request, "app/schedule.html", {"races": races, "season": SEASON})
+    return render(request, "app/schedule.html", {
+        "races": races, 
+        "season": SEASON
+        })
+
+
+
+def drivers(request):
+    drivers = get_drivers(9839)
+    
+    teams = {}
+    for driver in drivers:
+        team = driver['team_name']
+        if team not in teams:
+                teams[team] = {
+                    'color': driver['team_colour'],
+                    'drivers': []
+                }
+        teams[team]['drivers'].append(driver)
+    return render(request, 'app/drivers.html', {
+        'teams': teams
+    })

@@ -9,5 +9,6 @@ urlpatterns = [
     path('standings.html', views.standings, name='standings'),
     path('account.html', views.account, name='account'),
     path('join/', views.join, name='join'),
-        path('login/', views.login, name='login'),
+    path('login/', views.login, name='login'),
+    path('drivers/', views.drivers, name='drivers'),
 ]
