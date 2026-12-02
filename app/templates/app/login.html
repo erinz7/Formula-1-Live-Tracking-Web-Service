@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% load bootstrap4 %}
+
+{% block title %}Join{% endblock %}
+
+{% block content %}
+
+<div class="container">
+    <div class="jumbotron">
+        <h2>SIGN IN TO YOUR ACCOUNT</h2>
+        <form method="POST">
+            {% csrf_token %}
+            {% bootstrap_form join_form %}
+            <input type="submit" class="btn btn-primary form-join-btn" value="Login" />
+        </form>
+    </div>
+</div>
+
+{% endblock %}

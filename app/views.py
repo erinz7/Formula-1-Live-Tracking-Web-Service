@@ -2,6 +2,12 @@ from django.shortcuts import render, redirect
 import requests
 from django.core.cache import cache
 from datetime import datetime, timedelta, timezone
+from app.forms import JoinForm, LoginForm
+from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth.decorators import login_required
+from django.http import JsonResponse
+from app.models import Profile
+from app import openf1
 
 JOLPICA_URL = "https://api.jolpi.ca/ergast/f1/{season}.json"
 HEADERS = {"User-Agent": "my-f1-tracker/0.1 (your-email@example.com)"}
@@ -9,6 +15,18 @@ SEASON = "2026"
 
 def home(request):
     return render(home, 'app/home.html')
+
+def join(request):
+    form = JoinForm()
+    return render(request, 'app/join.html', {'join_form': form})
+
+def login(request):
+    form = LoginForm()
+    return render(request, 'app/login.html', {'login_form': form})
+
+@login_required(login_url='/login/')
+def account(request):
+    return render(account, 'app/account.html')
 
 def standings(request):
     return render(standings, 'app/standings.html', {"season": SEASON})

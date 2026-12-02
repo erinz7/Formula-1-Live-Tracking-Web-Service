@@ -7,4 +7,7 @@ urlpatterns = [
     path('schedule.html', views.schedule, name='schedule'),
     path('drivers.html', views.drivers, name='drivers'),
     path('standings.html', views.standings, name='standings'),
+    path('account.html', views.account, name='account'),
+    path('join/', views.join, name='join'),
+        path('login/', views.login, name='login'),
 ]
