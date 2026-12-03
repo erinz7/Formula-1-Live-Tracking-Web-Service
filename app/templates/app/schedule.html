@@ -7,16 +7,22 @@
 <h1>{{ season }} F1 Schedule </h1>
 
 <div class="container">
-    <div class="jumbotron">
       <table>
         {% for r in races %}
+            <div class="jumbotron">
         <tr>
           <td>{{ r.round }}</td>
           <td>{{ r.raceName }}</td>
+  <td>
+      {% if r.circuit_image %}
+          <img class="circuit-img" src="{{ r.circuit_image }}" alt="{{ r.raceName }} Circuit">
+      {% endif %}
+  </td>
         </tr>
+            </div>
         {% endfor %}
       </table>
-    </div>
 </div>
+
 
 {% endblock %}

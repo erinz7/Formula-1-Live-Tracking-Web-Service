@@ -4,28 +4,56 @@
 
 {% block content %}
 
-<h1>Formula 1 Drivers</h1>
+<h1> {{season}} Drivers & Teams </h1>
 
 <div class="container">
-        {% for team, info in teams.items %}
 
-        <div class="jumbotron">
+    {% for team, info in teams.items %}
 
-            <h2 style="color: #{{ info.color }};">
-                {{ team }}
-            </h2>
+    <h2 class="team-name" style="color: #{{ info.color }};">
+        {{ team }}
+    </h2>
 
-            {% for driver in info.drivers %}
+    <div class="row">
 
-        <p class="driver-name" style="background-color: #{{ info.color }};">
-            {{ driver.full_name }}
-        </p>
+        {% for driver in info.drivers %}
 
-            {% endfor %}
+        <div class="col-md-6">
+
+            <a href="{% url 'driver_detail' driver.driver_number %}" class="driver-link">
+
+            <div class="jumbotron">
+
+                <div class="driver-card">
+
+                    <div class="driver-info">
+
+                        <p class="driver-number">
+                            {{ driver.driver_number }}
+                        </p>
+
+                        <p class="driver-name">
+                            {{ driver.full_name }}
+                        </p>
+
+                    </div>
+
+                    <img class="driver-image" src="{{ driver.headshot_url }}" alt="{{ driver.full_name }}">
+
+                </div>
+
+            </div>
+
+            </a>
 
         </div>
 
         {% endfor %}
+
+    </div>
+
+    {% endfor %}
+
 </div>
 
-{% endblock %}
+{%endblock%}

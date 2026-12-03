@@ -1,5 +1,4 @@
 {% extends 'base.html' %}
-{% load bootstrap4 %}
 
 {% block title %}Join{% endblock %}
 
@@ -10,7 +9,7 @@
         <h2>Create An Account</h2>
         <form method="POST">
             {% csrf_token %}
-            {% bootstrap_form join_form %}
+            {{ join_form.as_p }}
             <input type="submit" class="btn btn-primary form-join-btn" value="Join" />
         </form>
     </div>

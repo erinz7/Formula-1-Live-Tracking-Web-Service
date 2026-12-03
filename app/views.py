@@ -7,8 +7,8 @@ from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from app.models import Profile
-
-from .api import get_drivers, get_championship_standings
+from django.http import Http404
+from .api import get_drivers, get_championship_standings, fetch_circuit_images
 
 JOLPICA_URL = "https://api.jolpi.ca/ergast/f1/{season}.json"
 HEADERS = {"User-Agent": "my-f1-tracker/0.1 (your-email@example.com)"}
@@ -49,6 +49,13 @@ def schedule(request):
         lambda: fetch_schedule(SEASON),
         timeout = 60 * 60 * 6,  
     )
+    circuit_images = cache.get_or_set(
+        f"f1_circuit_images_{SEASON}",
+        lambda: fetch_circuit_images(SEASON),
+        timeout=60 * 60 * 6,
+    )
+    for race in races:
+        race["circuit_image"] = circuit_images.get(race["raceName"])
     return render(request, "app/schedule.html", {
         "races": races, 
         "season": SEASON
@@ -69,5 +76,21 @@ def drivers(request):
                 }
         teams[team]['drivers'].append(driver)
     return render(request, 'app/drivers.html', {
-        'teams': teams
+        'teams': teams,
+        'season': SEASON
+    })
+
+def driver_detail(request, driver_number):
+    drivers = get_drivers(9839)
+
+    driver = next(
+        (d for d in drivers if d['driver_number'] == driver_number),
+        None
+    )
+
+    if driver is None:
+        raise Http404("Driver not found")
+
+    return render(request, 'app/driver_detail.html', {
+        'driver': driver
     })

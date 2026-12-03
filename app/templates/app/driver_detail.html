@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+    <h1>{{ driver.full_name }}</h1>
+
+    <div class="jumbotron">
+        <div class="driver-detail">
+
+        <img src="{{ driver.headshot_url }}" alt="{{ driver.full_name }}">
+
+        <p>Driver Number: {{ driver.driver_number }}</p>
+        <p>Team: {{ driver.team_name }}</p>
+
+        </div>
+
+    </div>
+
+{% endblock %}
