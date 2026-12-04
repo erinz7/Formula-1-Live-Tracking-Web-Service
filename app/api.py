@@ -1,4 +1,5 @@
 from urllib.request import urlopen
+from datetime import datetime, timezone, timedelta
 import json
 import requests
 
@@ -38,3 +39,93 @@ def fetch_circuit_images(season):
     for meeting in meetings:
         circuit_images[meeting["meeting_name"]] = meeting["circuit_image"]
     return circuit_images
+
+
+# Live Sessions
+
+def get_sessions(year):
+    return get_api_data(f'sessions?year={year}')
+
+
+def get_session(session_key):
+    sessions = get_api_data(f'sessions?session_key={session_key}')
+    return sessions[0] if sessions else None
+
+
+def find_live_session(sessions):
+    now = datetime.now(timezone.utc)
+    for s in sessions:
+        start = datetime.fromisoformat(s['date_start'])
+        end = datetime.fromisoformat(s['date_end'])
+        if start <= now <= end:
+            return s
+    return None
+
+
+def find_next_session(sessions):
+    now = datetime.now(timezone.utc)
+    upcoming = [s for s in sessions if datetime.fromisoformat(s['date_start']) > now]
+    return min(upcoming, key=lambda s: s['date_start'], default=None)
+
+
+def get_live_standings(session_key):
+    positions = get_api_data(f'position?session_key={session_key}')
+    drivers = {d['driver_number']: d for d in get_drivers(session_key)}
+
+    # position updates arrive over time; keep each driver's most recent one
+    latest = {}
+    for p in sorted(positions, key=lambda p: p['date']):
+        latest[p['driver_number']] = p['position']
+
+    standings = []
+    for number, position in sorted(latest.items(), key=lambda item: item[1]):
+        driver = drivers.get(number, {})
+        standings.append({
+            'position': position,
+            'driver_number': number,
+            'name': driver.get('full_name', f'#{number}'),
+            'team': driver.get('team_name', ''),
+        })
+    return standings
+
+
+# Schedule
+
+def get_meetings(year):
+    return get_api_data(f'meetings?year={year}')
+
+
+def _parse_offset(offset):
+    # OpenF1 gives offsets like "04:00:00" or "-08:00:00"
+    sign = -1 if offset.startswith('-') else 1
+    hours, minutes, seconds = offset.lstrip('+-').split(':')
+    return sign * timedelta(hours=int(hours), minutes=int(minutes), seconds=int(seconds))
+
+
+def get_schedule_by_day(year):
+    meetings = {m['meeting_key']: m for m in get_meetings(year)}
+    days = {}
+
+    for s in get_sessions(year):
+        # skip cancelled sessions and pre-season testing ("Day 1", "Day 2", ...)
+        if s.get('is_cancelled') or s['session_name'].startswith('Day '):
+            continue
+
+        start_utc = datetime.fromisoformat(s['date_start'])
+        local_start = start_utc + _parse_offset(s.get('gmt_offset') or '00:00:00')
+        meeting = meetings.get(s['meeting_key'], {})
+        official = meeting.get('meeting_official_name')
+
+        days.setdefault(local_start.date(), []).append({
+            'meeting_name': official.title() if official else meeting.get('meeting_name', ''),
+            'session_name': s['session_name'],
+            'circuit': s.get('circuit_short_name', ''),
+            'location': s.get('location', ''),
+            'local_time': local_start.strftime('%H:%M'),
+            'start_utc': s['date_start'],
+        })
+
+    return [
+        {'date': day, 'sessions': sorted(sessions, key=lambda x: x['start_utc'])}
+        for day, sessions in sorted(days.items())
+    ]
