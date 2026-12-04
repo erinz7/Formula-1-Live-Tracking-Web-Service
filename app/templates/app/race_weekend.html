@@ -1,0 +1,20 @@
+<details class="card mb-2" {% if open %}open{% endif %}>
+    <summary class="card-header">
+        Round {{ weekend.round }} · <strong>{{ weekend.name }}</strong>
+        · {{ weekend.first_day|date:"d" }} – {{ weekend.last_day|date:"d M" }}
+        <span class="text-secondary">· {{ weekend.circuit }}</span>
+    </summary>
+
+    <ul class="list-group list-group-flush">
+        {% for s in weekend.sessions %}
+        <li class="list-group-item d-flex justify-content-between">
+            {% if s.start <= now %}
+                <a href="{% url 'live' %}?session_key={{ s.session_key }}">{{ s.session_name }}</a>
+            {% else %}
+                <span>{{ s.session_name }}</span>
+            {% endif %}
+            <span>{{ s.local_start|date:"D j M · H:i" }} local</span>
+        </li>
+        {% endfor %}
+    </ul>
+</details>

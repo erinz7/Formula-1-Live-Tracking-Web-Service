@@ -3,23 +3,16 @@
 {% block title %}Live | F1 Live Tracking{% endblock %}
 
 {% block content %}
-<main class="container">
-
-    <h1>Live Tracking</h1>
+<main class="container" data-bs-theme="dark">
 
     {% if error %}
-        <p>Couldn't load live data: {{ error }}</p>
+        <div class="alert alert-danger mt-3">Couldn't load data: {{ error }}</div>
     {% endif %}
 
     {% if session %}
-        <h2>
-            {% if is_live %}
-                <span class="badge bg-danger">LIVE</span>
-            {% else %}
-                <small class="text-secondary">Last session:</small>
-            {% endif %}
-            {{ session.country_name }} – {{ session.session_name }}
-        </h2>
+
+        <a href="{% url 'live' %}" class="d-inline-block mt-3">&larr; All races</a>
+        <h1>{{ session.country_name }} – {{ session.session_name }}</h1>
         <p>{{ session.circuit_short_name }}</p>
 
         <table class="table">
@@ -39,16 +32,39 @@
                 {% endfor %}
             </tbody>
         </table>
-    {% else %}
-        <p>There is no live session right now.</p>
-    {% endif %}
 
-    {% if next_session %}
-        <p>
-            <strong>Next up:</strong>
-            {{ next_session.country_name }} – {{ next_session.session_name }},
-            {{ next_session.start|date:"D, M j · H:i" }} UTC
-        </p>
+    {% else %}
+
+        <h1>Live Tracking</h1>
+
+        {% if live_session %}
+            <a href="{% url 'live' %}?session_key={{ live_session.session_key }}"
+               class="btn btn-danger mb-3">
+                LIVE NOW: {{ live_session.session_name }}
+            </a>
+        {% endif %}
+
+        <h2 class="mt-4">Current</h2>
+        {% if current %}
+            {% include 'app/race_weekend.html' with weekend=current open=True %}
+        {% else %}
+            <p>No race weekend in progress.</p>
+        {% endif %}
+
+        <h2 class="mt-4">Upcoming</h2>
+        {% for w in upcoming %}
+            {% include 'app/race_weekend.html' with weekend=w %}
+        {% empty %}
+            <p>No upcoming races this season.</p>
+        {% endfor %}
+
+        <h2 class="mt-4">Previous</h2>
+        {% for w in previous %}
+            {% include 'app/race_weekend.html' with weekend=w %}
+        {% empty %}
+            <p>No previous races yet.</p>
+        {% endfor %}
+
     {% endif %}
 
 </main>

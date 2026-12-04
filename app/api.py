@@ -143,3 +143,56 @@ def get_schedule_by_day(year):
         {'date': day, 'sessions': sorted(sessions, key=lambda x: x['start_utc'])}
         for day, sessions in sorted(days.items())
     ]
+
+
+# ---------- Race weekends (Live page) ----------
+
+def get_race_weekends(year):
+    meetings = {m['meeting_key']: m for m in get_meetings(year)}
+    weekends = {}
+
+    for s in get_sessions(year):
+        if not _is_real_session(s):
+            continue
+
+        start = datetime.fromisoformat(s['date_start'])
+        end = datetime.fromisoformat(s['date_end'])
+        offset = _parse_offset(s.get('gmt_offset') or '00:00:00')
+        meeting = meetings.get(s['meeting_key'], {})
+
+        weekend = weekends.setdefault(s['meeting_key'], {
+            'meeting_key': s['meeting_key'],
+            'name': meeting.get('meeting_name', s.get('location', '')),
+            'location': s.get('location', ''),
+            'circuit': s.get('circuit_short_name', ''),
+            'sessions': [],
+        })
+        weekend['sessions'].append({
+            'session_key': s['session_key'],
+            'session_name': s['session_name'],
+            'start': start,
+            'end': end,
+            # naive datetime in track-local time, so templates show it as-is
+            'local_start': (start + offset).replace(tzinfo=None),
+        })
+
+    ordered = sorted(weekends.values(),
+                     key=lambda w: min(x['start'] for x in w['sessions']))
+
+    for round_number, weekend in enumerate(ordered, start=1):
+        weekend['sessions'].sort(key=lambda x: x['start'])
+        weekend['round'] = round_number
+        weekend['start'] = weekend['sessions'][0]['start']
+        weekend['end'] = weekend['sessions'][-1]['end']
+        weekend['first_day'] = weekend['sessions'][0]['local_start']
+        weekend['last_day'] = weekend['sessions'][-1]['local_start']
+
+    return ordered
+
+
+def split_weekends(weekends):
+    now = datetime.now(timezone.utc)
+    current = next((w for w in weekends if w['start'] <= now <= w['end']), None)
+    upcoming = [w for w in weekends if w['start'] > now]
+    previous = [w for w in weekends if w['end'] < now][::-1]  # most recent first
+    return current, upcoming, previous

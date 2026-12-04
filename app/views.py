@@ -9,8 +9,8 @@ from django.http import JsonResponse
 from app.models import Profile
 from django.http import Http404
 from .api import (get_drivers, get_championship_standings, fetch_circuit_images,
-                  get_sessions, get_session, find_live_session, find_next_session,
-                  find_last_session, get_live_standings, get_schedule_by_day)
+                  get_session, get_live_standings, get_schedule_by_day,
+                  get_race_weekends, split_weekends)
 
 JOLPICA_URL = "https://api.jolpi.ca/ergast/f1/{season}.json"
 HEADERS = {"User-Agent": "my-f1-tracker/0.1 (your-email@example.com)"}
@@ -35,46 +35,38 @@ def standings(request):
     return render(standings, 'app/standings.html', {"season": SEASON})
 
 def live(request):
-    # ?session_key=latest (or any past session key) lets you test without a live race
-    test_key = request.GET.get('session_key')
-    session = None
-    is_live = False
-    next_session = None
-    standings = []
-    error = None
+    session_key = request.GET.get('session_key')
+    now = datetime.now(timezone.utc)
+    context = {'now': now, 'error': None}
 
     try:
-        if test_key:
-            session = get_session(test_key)
+        if session_key:
+            # detail view: timing table for one session
+            session = get_session(session_key)
+            context['session'] = session
+            context['standings'] = get_live_standings(session_key) if session else []
         else:
-            year = datetime.now(timezone.utc).year
-            sessions = cache.get_or_set(
-                f"openf1_sessions_{year}",
-                lambda: get_sessions(year),
+            # list view: current / upcoming / previous race weekends
+            weekends = cache.get_or_set(
+                f"openf1_weekends_{now.year}",
+                lambda: get_race_weekends(now.year),
                 timeout=60 * 10,
             )
-            session = find_live_session(sessions)
-            is_live = session is not None
-            if not is_live:
-                session = find_last_session(sessions)
-            next_session = find_next_session(sessions)
-
-        if session:
-            standings = get_live_standings(session['session_key'])
+            current, upcoming, previous = split_weekends(weekends)
+            live_session = None
+            if current:
+                live_session = next((s for s in current['sessions']
+                                     if s['start'] <= now <= s['end']), None)
+            context.update({
+                'current': current,
+                'upcoming': upcoming,
+                'previous': previous,
+                'live_session': live_session,
+            })
     except Exception as e:
-        error = str(e)
+        context['error'] = str(e)
 
-    if next_session:
-        next_session = {**next_session,
-                        'start': datetime.fromisoformat(next_session['date_start'])}
-
-    return render(request, 'app/live.html', {
-        'session': session,
-        'is_live': is_live,
-        'next_session': next_session,
-        'standings': standings,
-        'error': error,
-    })
+    return render(request, 'app/live.html', context)
 
 def drivers(request):
     return render(drivers, 'app/drivers.html')
