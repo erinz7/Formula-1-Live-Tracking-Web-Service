@@ -1,16 +1,55 @@
 {% extends 'base.html' %}
-{% load static %}
 
-{% block title %}Home | F1 Live Tracking{% endblock %}
+{% block title %}Live | F1 Live Tracking{% endblock %}
 
 {% block content %}
-
-<main>
+<main class="container">
 
     <h1>Live Tracking</h1>
 
-    <p>There are no races right now.</p>
+    {% if error %}
+        <p>Couldn't load live data: {{ error }}</p>
+    {% endif %}
+
+    {% if session %}
+        <h2>
+            {% if is_live %}
+                <span class="badge bg-danger">LIVE</span>
+            {% else %}
+                <small class="text-secondary">Last session:</small>
+            {% endif %}
+            {{ session.country_name }} – {{ session.session_name }}
+        </h2>
+        <p>{{ session.circuit_short_name }}</p>
+
+        <table class="table">
+            <thead>
+                <tr><th>Pos</th><th>No.</th><th>Driver</th><th>Team</th></tr>
+            </thead>
+            <tbody>
+                {% for row in standings %}
+                <tr>
+                    <td>{{ row.position }}</td>
+                    <td>{{ row.driver_number }}</td>
+                    <td>{{ row.name }}</td>
+                    <td>{{ row.team }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="4">No position data yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p>There is no live session right now.</p>
+    {% endif %}
+
+    {% if next_session %}
+        <p>
+            <strong>Next up:</strong>
+            {{ next_session.country_name }} – {{ next_session.session_name }},
+            {{ next_session.start|date:"D, M j · H:i" }} UTC
+        </p>
+    {% endif %}
 
 </main>
-
 {% endblock %}
