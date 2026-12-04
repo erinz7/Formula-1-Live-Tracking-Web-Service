@@ -1,28 +1,47 @@
 {% extends 'base.html' %}
+{% load static %}
 
-{% block title %} {{ season }} Formula 1 Schedule {% endblock %}
+{% block title %}{{ season }} Schedule{% endblock %}
 
 {% block content %}
-
-<h1>{{ season }} F1 Schedule </h1>
-
 <div class="container">
-      <table>
-        {% for r in races %}
-            <div class="jumbotron">
-        <tr>
-          <td>{{ r.round }}</td>
-          <td>{{ r.raceName }}</td>
-  <td>
-      {% if r.circuit_image %}
-          <img class="circuit-img" src="{{ r.circuit_image }}" alt="{{ r.raceName }} Circuit">
-      {% endif %}
-  </td>
-        </tr>
-            </div>
+
+    <h1>{{ season }} Schedule</h1>
+
+    <div class="date-strip d-flex overflow-auto">
+        {% for day in days %}
+        <button type="button"
+                class="date-tab {% if day.date == selected %}active{% endif %}"
+                data-day="{{ day.date|date:'Y-m-d' }}">
+            <span class="date-tab-month">{{ day.date|date:"M j" }}</span>
+            <span class="date-tab-weekday">{{ day.date|date:"D" }}</span>
+        </button>
         {% endfor %}
-      </table>
+    </div>
+
+    {% for day in days %}
+    <div class="day-panel {% if day.date != selected %}d-none{% endif %}"
+         data-day="{{ day.date|date:'Y-m-d' }}">
+        <h2 class="mt-3">{{ day.date|date:"l, F j" }}</h2>
+
+        {% for s in day.sessions %}
+        <a href="#" class="session-card">
+            <div class="card mb-3">
+                <div class="card-body">
+                    <h5 class="card-title">{{ s.meeting_name }}</h5>
+                    <p class="mb-1"><strong>{{ s.session_name }}</strong></p>
+                    <p class="mb-1">{{ s.circuit }}{% if s.location != s.circuit %}, {{ s.location }}{% endif %}</p>
+                    <p class="mb-0">{{ s.local_time }} local time</p>
+                </div>
+            </div>
+        </a>
+        {% endfor %}
+    </div>
+    {% empty %}
+    <p>No sessions found for {{ season }}.</p>
+    {% endfor %}
+
 </div>
 
-
+<script src="{% static 'js/schedule.js' %}"></script>
 {% endblock %}
