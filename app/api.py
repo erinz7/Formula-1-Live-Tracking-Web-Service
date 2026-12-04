@@ -118,4 +118,28 @@ def _parse_offset(offset):
 
 
 def get_schedule_by_day(year):
-    meetings = {m['meeting_key']: m for m in
+    meetings = {m['meeting_key']: m for m in get_meetings(year)}
+    days = {}
+
+    for s in get_sessions(year):
+        if not _is_real_session(s):
+            continue
+
+        start_utc = datetime.fromisoformat(s['date_start'])
+        local_start = start_utc + _parse_offset(s.get('gmt_offset') or '00:00:00')
+        meeting = meetings.get(s['meeting_key'], {})
+        official = meeting.get('meeting_official_name')
+
+        days.setdefault(local_start.date(), []).append({
+            'meeting_name': official.title() if official else meeting.get('meeting_name', ''),
+            'session_name': s['session_name'],
+            'circuit': s.get('circuit_short_name', ''),
+            'location': s.get('location', ''),
+            'local_time': local_start.strftime('%H:%M'),
+            'start_utc': s['date_start'],
+        })
+
+    return [
+        {'date': day, 'sessions': sorted(sessions, key=lambda x: x['start_utc'])}
+        for day, sessions in sorted(days.items())
+    ]
