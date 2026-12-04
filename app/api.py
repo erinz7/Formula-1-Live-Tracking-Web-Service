@@ -41,7 +41,7 @@ def fetch_circuit_images(season):
     return circuit_images
 
 
-# Live Sessions
+# ---------- Sessions / Live ----------
 
 def get_sessions(year):
     return get_api_data(f'sessions?year={year}')
@@ -52,9 +52,16 @@ def get_session(session_key):
     return sessions[0] if sessions else None
 
 
+def _is_real_session(s):
+    # skip cancelled sessions and pre-season testing ("Day 1", "Day 2", ...)
+    return not s.get('is_cancelled') and not s['session_name'].startswith('Day ')
+
+
 def find_live_session(sessions):
     now = datetime.now(timezone.utc)
     for s in sessions:
+        if not _is_real_session(s):
+            continue
         start = datetime.fromisoformat(s['date_start'])
         end = datetime.fromisoformat(s['date_end'])
         if start <= now <= end:
@@ -64,8 +71,16 @@ def find_live_session(sessions):
 
 def find_next_session(sessions):
     now = datetime.now(timezone.utc)
-    upcoming = [s for s in sessions if datetime.fromisoformat(s['date_start']) > now]
+    upcoming = [s for s in sessions
+                if _is_real_session(s) and datetime.fromisoformat(s['date_start']) > now]
     return min(upcoming, key=lambda s: s['date_start'], default=None)
+
+
+def find_last_session(sessions):
+    now = datetime.now(timezone.utc)
+    finished = [s for s in sessions
+                if _is_real_session(s) and datetime.fromisoformat(s['date_end']) < now]
+    return max(finished, key=lambda s: s['date_end'], default=None)
 
 
 def get_live_standings(session_key):
@@ -89,7 +104,7 @@ def get_live_standings(session_key):
     return standings
 
 
-# Schedule
+# ---------- Schedule ----------
 
 def get_meetings(year):
     return get_api_data(f'meetings?year={year}')
@@ -103,29 +118,4 @@ def _parse_offset(offset):
 
 
 def get_schedule_by_day(year):
-    meetings = {m['meeting_key']: m for m in get_meetings(year)}
-    days = {}
-
-    for s in get_sessions(year):
-        # skip cancelled sessions and pre-season testing ("Day 1", "Day 2", ...)
-        if s.get('is_cancelled') or s['session_name'].startswith('Day '):
-            continue
-
-        start_utc = datetime.fromisoformat(s['date_start'])
-        local_start = start_utc + _parse_offset(s.get('gmt_offset') or '00:00:00')
-        meeting = meetings.get(s['meeting_key'], {})
-        official = meeting.get('meeting_official_name')
-
-        days.setdefault(local_start.date(), []).append({
-            'meeting_name': official.title() if official else meeting.get('meeting_name', ''),
-            'session_name': s['session_name'],
-            'circuit': s.get('circuit_short_name', ''),
-            'location': s.get('location', ''),
-            'local_time': local_start.strftime('%H:%M'),
-            'start_utc': s['date_start'],
-        })
-
-    return [
-        {'date': day, 'sessions': sorted(sessions, key=lambda x: x['start_utc'])}
-        for day, sessions in sorted(days.items())
-    ]
+    meetings = {m['meeting_key']: m for m in
