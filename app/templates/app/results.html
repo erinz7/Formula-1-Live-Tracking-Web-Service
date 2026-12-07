@@ -1,0 +1,114 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ season }} F1 Race Results{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'css/results.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="results-page">
+    <div class="results-header">
+        <div>
+            <span class="season-tag">Formula 1 World Championship</span>
+            <h1>{{ season }} Race Results</h1>
+        </div>
+
+        <div class="header-controls">
+            <form method="get" class="season-form">
+                <label for="season-select" class="sr-only">Season</label>
+                <select id="season-select" name="season" class="season-select" onchange="this.form.submit()">
+                    {% for yr in available_seasons %}
+                        <option value="{{ yr }}" {% if yr == season %}selected{% endif %}>{{ yr }} Season</option>
+                    {% endfor %}
+                </select>
+            </form>
+
+            {% if races %}
+                <span class="race-count">{{ races|length }} Rounds Completed</span>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if error %}
+        <div class="results-error">Failed to load results: {{ error }}</div>
+    {% endif %}
+
+    {% if races %}
+        <div class="race-list">
+            {% for race in races %}
+            <details class="race-card" {% if forloop.last %}open{% endif %}>
+                <summary class="race-summary">
+                    <div class="race-info">
+                        <div class="race-topline">
+                            <span class="round-badge">R{{ race.round }}</span>
+                            <span class="race-date">{{ race.date }}</span>
+                        </div>
+                        <h2 class="race-title">{{ race.raceName }}</h2>
+                        <p class="race-circuit">{{ race.Circuit.circuitName }} &mdash; {{ race.Circuit.Location.locality }}, {{ race.Circuit.Location.country }}</p>
+                    </div>
+
+                    <div class="summary-right">
+                        <div class="podium-list">
+                            {% for res in race.Results|slice:":3" %}
+                            <div class="podium-pill pos-{{ res.position }}">
+                                <span class="podium-pos">P{{ res.position }}</span>
+                                <span class="driver-code">{{ res.Driver.code|default:res.Driver.familyName }}</span>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        <span class="chevron">&#9662;</span>
+                    </div>
+                </summary>
+
+                <div class="table-wrapper">
+                    <table class="results-table">
+                        <thead>
+                            <tr>
+                                <th>Pos</th>
+                                <th>Driver</th>
+                                <th>Team</th>
+                                <th class="num">Grid</th>
+                                <th class="num">Laps</th>
+                                <th>Time / Status</th>
+                                <th class="num">Pts</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for res in race.Results %}
+                            <tr class="{% if res.position == '1' %}row-winner{% endif %}">
+                                <td class="pos-cell pos-{{ res.position }}">{{ res.positionText }}</td>
+                                <td class="driver-cell">
+                                    <span class="given-name">{{ res.Driver.givenName }}</span>
+                                    <strong class="family-name">{{ res.Driver.familyName }}</strong>
+                                    {% if res.FastestLap.rank == '1' %}
+                                        <span class="fl-badge" title="Fastest Lap: {{ res.FastestLap.Time.time }}">FL</span>
+                                    {% endif %}
+                                </td>
+                                <td class="team-cell">{{ res.Constructor.name }}</td>
+                                <td class="num">{{ res.grid }}</td>
+                                <td class="num">{{ res.laps }}</td>
+                                <td class="time-cell">
+                                    {% if res.Time %}
+                                        {{ res.Time.time }}
+                                    {% else %}
+                                        <span class="status-dnf">{{ res.status }}</span>
+                                    {% endif %}
+                                </td>
+                                <td class="num pts-cell">
+                                    {% if res.points != '0' %}+{{ res.points }}{% else %}0{% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </details>
+            {% endfor %}
+        </div>
+    {% elif not error %}
+        <div class="empty-state">No completed races found for the {{ season }} season yet.</div>
+    {% endif %}
+</div>
+{% endblock %}

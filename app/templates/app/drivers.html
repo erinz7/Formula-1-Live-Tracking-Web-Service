@@ -1,59 +1,51 @@
 {% extends 'base.html' %}
 
-{% block title %}Drivers & Teams{% endblock %}
+{% load static %}
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'css/drivers.css' %}">
+{% endblock %}
+
+{% block title %}{{ season }} Drivers & Teams{% endblock %}
 
 {% block content %}
-
-<h1> {{season}} Drivers & Teams </h1>
-
-<div class="container">
-
-    {% for team, info in teams.items %}
-
-    <h2 class="team-name" style="color: #{{ info.color }};">
-        {{ team }}
-    </h2>
-
-    <div class="row">
-
-        {% for driver in info.drivers %}
-
-        <div class="col-md-6">
-
-            <a href="{% url 'driver_detail' driver.driver_number %}" class="driver-link">
-
-            <div class="jumbotron">
-
-                <div class="driver-card">
-
-                    <div class="driver-info">
-
-                        <p class="driver-number">
-                            {{ driver.driver_number }}
-                        </p>
-
-                        <p class="driver-name">
-                            {{ driver.full_name }}
-                        </p>
-
-                    </div>
-
-                    <img class="driver-image" src="{{ driver.headshot_url }}" alt="{{ driver.full_name }}">
-
-                </div>
-
-            </div>
-
-            </a>
-
-        </div>
-
-        {% endfor %}
-
+<div class="container py-4">
+    <div class="page-header">
+        <span class="season-pill">{{ season }} SEASON</span>
+        <h1 class="page-title">Drivers &amp; Teams</h1>
     </div>
 
+    {% for team, info in teams.items %}
+    <section class="team-section">
+        <!-- Team Header with Dynamic Team Color Accent -->
+        <div class="team-header" style="--team-color: #{{ info.color|default:'e10600' }};">
+            <span class="team-accent-bar"></span>
+            <h2 class="team-name">{{ team }}</h2>
+        </div>
+
+        <div class="row g-4">
+            {% for driver in info.drivers %}
+            <div class="col-md-6">
+                <a href="{% url 'driver_detail' driver.driver_number %}" 
+                   class="driver-card-link" 
+                   style="--team-color: #{{ info.color|default:'e10600' }};">
+                    
+                    <div class="f1-driver-card">
+                        <div class="driver-card-info">
+                            <span class="driver-card-number">#{{ driver.driver_number }}</span>
+                            <h3 class="driver-card-name">{{ driver.full_name }}</h3>
+                            <span class="driver-card-cta">View Telemetry &rarr;</span>
+                        </div>
+
+                        <div class="driver-card-media">
+                            <img class="driver-card-img" src="{{ driver.headshot_url }}" alt="{{ driver.full_name }}">
+                        </div>
+                    </div>
+
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
     {% endfor %}
-
 </div>
-
-{%endblock%}
+{% endblock %}

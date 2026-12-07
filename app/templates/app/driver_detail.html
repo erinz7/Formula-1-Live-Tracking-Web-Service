@@ -1,19 +1,51 @@
 {% extends 'base.html' %}
 
+{% load static %}
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'css/drivers.css' %}">
+{% endblock %}
+
+{% block title %}{{ driver.full_name }} - Driver Profile{% endblock %}
+
 {% block content %}
+<div class="container py-4">
+    <!-- Back Link -->
+    <a href="javascript:history.back()" class="back-link mb-4 d-inline-block">&larr; Back to Drivers &amp; Teams</a>
 
-    <h1>{{ driver.full_name }}</h1>
+    <!-- Hero Profile Card (uses team_colour if your API provides it, falls back to F1 red) -->
+    <div class="f1-detail-card" style="--team-color: #{{ driver.team_colour|default:'e10600' }};">
+        <div class="detail-grid">
+            <!-- Left: Framed Headshot -->
+            <div class="detail-media-box">
+                <img src="{{ driver.headshot_url }}" alt="{{ driver.full_name }}" class="detail-headshot">
+            </div>
 
-    <div class="jumbotron">
-        <div class="driver-detail">
+            <!-- Right: Driver Identity & Telemetry Boxes -->
+            <div class="detail-content">
+                <div class="detail-header">
+                    <span class="detail-number-badge">#{{ driver.driver_number }}</span>
+                    <h1 class="detail-driver-name">{{ driver.full_name }}</h1>
+                    <p class="detail-team-label">{{ driver.team_name }}</p>
+                </div>
 
-        <img src="{{ driver.headshot_url }}" alt="{{ driver.full_name }}">
-
-        <p>Driver Number: {{ driver.driver_number }}</p>
-        <p>Team: {{ driver.team_name }}</p>
-
+                <div class="telemetry-grid">
+                    <div class="telemetry-box">
+                        <span class="telemetry-label">CONSTRUCTOR</span>
+                        <span class="telemetry-value">{{ driver.team_name }}</span>
+                    </div>
+                    <div class="telemetry-box">
+                        <span class="telemetry-label">RACING NUMBER</span>
+                        <span class="telemetry-value">#{{ driver.driver_number }}</span>
+                    </div>
+                    {% if driver.country_code %}
+                    <div class="telemetry-box">
+                        <span class="telemetry-label">NATIONALITY</span>
+                        <span class="telemetry-value">{{ driver.country_code }}</span>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
         </div>
-
     </div>
-
+</div>
 {% endblock %}

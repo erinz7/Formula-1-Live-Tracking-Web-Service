@@ -1,0 +1,295 @@
+.results-page {
+    max-width: 1080px;
+    margin: 2rem auto;
+    padding: 0 1.25rem;
+    color: #f3f4f6;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.results-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 1rem;
+    padding-bottom: 1rem;
+    margin-bottom: 1.75rem;
+    border-bottom: 2px solid #e10600;
+}
+
+.season-tag {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #e10600;
+}
+
+.results-header h1 {
+    margin: 0.25rem 0 0;
+    font-size: 1.9rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+}
+
+.race-count {
+    background: #1f2028;
+    border: 1px solid #323442;
+    padding: 0.4rem 0.85rem;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #d1d5db;
+}
+
+.results-error,
+.empty-state {
+    background: #271519;
+    border: 1px solid #e10600;
+    padding: 1rem 1.25rem;
+    border-radius: 8px;
+    margin-bottom: 1.5rem;
+}
+
+.race-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+}
+
+.race-card {
+    background: #16171d;
+    border: 1px solid #282a36;
+    border-radius: 10px;
+    overflow: hidden;
+    transition: border-color 0.15s ease;
+}
+
+.race-card:hover {
+    border-color: #3e4152;
+}
+
+.race-card[open] {
+    border-color: #4b4f63;
+}
+
+.race-summary {
+    list-style: none;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+    padding: 1.1rem 1.35rem;
+    cursor: pointer;
+    user-select: none;
+}
+
+.race-summary::-webkit-details-marker {
+    display: none;
+}
+
+.race-summary:hover {
+    background: #1c1e26;
+}
+
+.race-topline {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 0.25rem;
+}
+
+.round-badge {
+    background: #e10600;
+    color: #ffffff;
+    font-size: 0.72rem;
+    font-weight: 800;
+    padding: 0.15rem 0.5rem;
+    border-radius: 4px;
+    letter-spacing: 0.04em;
+}
+
+.race-date {
+    font-size: 0.8rem;
+    color: #9ca3af;
+}
+
+.race-title {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #ffffff;
+}
+
+.race-circuit {
+    margin: 0.2rem 0 0;
+    font-size: 0.85rem;
+    color: #9ca3af;
+}
+
+.summary-right {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+}
+
+.podium-list {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.podium-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    background: #1e2029;
+    border: 1px solid #2e313d;
+    border-left-width: 3px;
+    padding: 0.3rem 0.65rem;
+    border-radius: 5px;
+    font-size: 0.85rem;
+    font-weight: 700;
+}
+
+.podium-pill.pos-1 { border-left-color: #fbbf24; }
+.podium-pill.pos-2 { border-left-color: #d1d5db; }
+.podium-pill.pos-3 { border-left-color: #d97706; }
+
+.podium-pos {
+    font-size: 0.75rem;
+    font-weight: 800;
+    color: #9ca3af;
+}
+
+.podium-pill.pos-1 .podium-pos { color: #fbbf24; }
+.podium-pill.pos-2 .podium-pos { color: #e5e7eb; }
+.podium-pill.pos-3 .podium-pos { color: #f59e0b; }
+
+.chevron {
+    color: #9ca3af;
+    font-size: 1rem;
+    transition: transform 0.2s ease;
+}
+
+.race-card[open] .chevron {
+    transform: rotate(180deg);
+}
+
+.table-wrapper {
+    overflow-x: auto;
+    border-top: 1px solid #282a36;
+}
+
+.results-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+}
+
+.results-table th {
+    background: #111217;
+    color: #9ca3af;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 0.7rem 1rem;
+    text-align: left;
+}
+
+.results-table td {
+    padding: 0.65rem 1rem;
+    border-bottom: 1px solid #20222b;
+    white-space: nowrap;
+}
+
+.results-table tbody tr:hover {
+    background: #1b1d25;
+}
+
+.results-table th.num,
+.results-table td.num {
+    text-align: right;
+}
+
+.pos-cell {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    width: 44px;
+    color: #9ca3af;
+}
+
+.pos-cell.pos-1 { color: #fbbf24; }
+.pos-cell.pos-2 { color: #e5e7eb; }
+.pos-cell.pos-3 { color: #f59e0b; }
+
+.given-name {
+    color: #9ca3af;
+    margin-right: 4px;
+}
+
+.fl-badge {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 0.1rem 0.35rem;
+    font-size: 0.68rem;
+    font-weight: 800;
+    background: #7e22ce;
+    color: #f3e8ff;
+    border-radius: 4px;
+    vertical-align: middle;
+}
+
+.team-cell {
+    color: #cbd5e1;
+}
+
+.time-cell {
+    font-variant-numeric: tabular-nums;
+    color: #e5e7eb;
+}
+
+.status-dnf {
+    color: #f87171;
+    font-size: 0.85rem;
+}
+
+.pts-cell {
+    font-weight: 700;
+    color: #4ade80;
+}
+
+.header-controls {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+
+.season-select {
+    background: #1f2028;
+    color: #f3f4f6;
+    border: 1px solid #323442;
+    border-radius: 999px;
+    padding: 0.4rem 1rem;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    outline: none;
+    transition: border-color 0.15s ease;
+}
+
+.season-select:hover,
+.season-select:focus {
+    border-color: #e10600;
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+}

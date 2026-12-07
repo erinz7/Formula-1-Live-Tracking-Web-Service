@@ -146,3 +146,119 @@ def driver_detail(request, driver_number):
     return render(request, 'app/driver_detail.html', {
         'driver': driver
     })
+
+def results(request):
+    available_seasons = list(range(int(SEASON), 1949, -1))
+    try:
+        selected_season = int(request.GET.get('season', SEASON))
+        if selected_season not in available_seasons:
+            selected_season = int(SEASON)
+    except (TypeError, ValueError):
+        selected_season = int(SEASON)
+
+    def get_season_results():
+        races_by_round = {}
+        offset = 0
+        limit = 100  # Jolpica hard cap per request
+
+        while True:
+            url = f"https://api.jolpi.ca/ergast/f1/{selected_season}/results.json?limit={limit}&offset={offset}"
+            resp = requests.get(url, headers=HEADERS, timeout=10)
+            resp.raise_for_status()
+            mrdata = resp.json()["MRData"]
+
+            for race in mrdata["RaceTable"]["Races"]:
+                rnd = race["round"]
+                if rnd not in races_by_round:
+                    races_by_round[rnd] = race
+                else:
+                    races_by_round[rnd]["Results"].extend(race["Results"])
+
+            total = int(mrdata["total"])
+            offset += limit
+            if offset >= total:
+                break
+
+        return list(races_by_round.values())
+
+    error = None
+    races = []
+    try:
+        races = cache.get_or_set(
+            f"jolpica_results_{selected_season}_v2",
+            get_season_results,
+            timeout=60 * 30,
+        )
+    except Exception as e:
+        error = str(e)
+
+    return render(request, 'app/results.html', {
+        'races': races,
+        'season': selected_season,
+        'available_seasons': available_seasons,
+        'error': error,
+    })
+
+    def standings(request):
+        available_seasons = list(range(int(SEASON), 1949, -1))
+        try:
+            selected_season = int(request.GET.get('season', SEASON))
+            if selected_season not in available_seasons:
+                selected_season = int(SEASON)
+        except (TypeError, ValueError):
+            selected_season = int(SEASON)
+
+        def get_season_standings():
+            # 1. Drivers Standings
+            d_url = f"https://api.jolpi.ca/ergast/f1/{selected_season}/driverstandings.json?limit=100"
+            d_resp = requests.get(d_url, headers=HEADERS, timeout=10)
+            d_resp.raise_for_status()
+            d_lists = d_resp.json()["MRData"]["StandingsTable"]["StandingsLists"]
+            driver_standings = d_lists[0]["DriverStandings"] if d_lists else []
+            round_num = d_lists[0].get("round") if d_lists else None
+
+            # 2. Constructors Standings (introduced in 1958)
+            c_url = f"https://api.jolpi.ca/ergast/f1/{selected_season}/constructorstandings.json?limit=100"
+            c_resp = requests.get(c_url, headers=HEADERS, timeout=10)
+            c_resp.raise_for_status()
+            c_lists = c_resp.json()["MRData"]["StandingsTable"]["StandingsLists"]
+            constructor_standings = c_lists[0]["ConstructorStandings"] if c_lists else []
+
+            # Calculate gap to leader for both tables
+            if driver_standings:
+                leader_pts = float(driver_standings[0]["points"])
+                for item in driver_standings:
+                    diff = leader_pts - float(item["points"])
+                    item["gap"] = "LEADER" if diff == 0 else f"-{diff:g}"
+
+            if constructor_standings:
+                c_leader_pts = float(constructor_standings[0]["points"])
+                for item in constructor_standings:
+                    diff = c_leader_pts - float(item["points"])
+                    item["gap"] = "LEADER" if diff == 0 else f"-{diff:g}"
+
+            return {
+                "drivers": driver_standings,
+                "constructors": constructor_standings,
+                "round": round_num,
+            }
+
+        error = None
+        data = {"drivers": [], "constructors": [], "round": None}
+        try:
+            data = cache.get_or_set(
+                f"jolpica_standings_{selected_season}_v1",
+                get_season_standings,
+                timeout=60 * 30,
+            )
+        except Exception as e:
+            error = str(e)
+
+        return render(request, 'app/standings.html', {
+            'driver_standings': data["drivers"],
+            'constructor_standings': data["constructors"],
+            'round': data["round"],
+            'season': selected_season,
+            'available_seasons': available_seasons,
+            'error': error,
+        })

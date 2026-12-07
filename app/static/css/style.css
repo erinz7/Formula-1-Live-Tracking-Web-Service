@@ -23,67 +23,6 @@ h2 {
     padding: 20px;
 }
 
-.circuit-img {
-    width: 150px;
-    height: 150px;
-}
-
-.team-name {
-    font-family: 'Orbitron', sans-serif;
-    font-weight: 600;
-    text-align: center;
-    letter-spacing: 10px;
-}
-
-.driver-name {
-    text-align: left;
-    margin-left: 10px;
-    color:#ffffff;
-    font-family: "Montserrat", sans-serif;
-    font-weight: 600;
-    font-size: 30px;
-    padding: 5px;
-    letter-spacing: 5px;
-}
-
-.driver-number {
-    font-size: 28px;
-    font-weight: 800;
-    margin-bottom: 5px;
-    margin-left: 20px;
-}
-
-.driver-card {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-}
-
-.driver-info {
-    text-align: left;
-}
-
-.driver-image {
-    width: 150px;
-    height: 150px;
-    margin-right: 20px;
-}
-
-.driver-link {
-    text-decoration: none;
-    color: inherit;
-    display: block;
-}
-
-.driver-link:hover {
-    text-decoration: none;
-    color: inherit;
-}
-
-.driver-detail {
-    text-align: center;
-}
-
 p, td {
     color: #ffffff;
     font-family: "Montserrat", sans-serif;
