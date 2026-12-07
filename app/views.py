@@ -18,14 +18,33 @@ SEASON = "2026"
 
 def home(request):
     return render(home, 'app/home.html')
+   
+def account(request):
+    return render(request, 'app/account.html')
 
 def join(request):
-    form = JoinForm()
-    return render(request, 'app/join.html', {'join_form': form})
+    if request.method == 'POST':
+        join_form = JoinForm(request.POST)
+        if join_form.is_valid():
+            user = join_form.save()
+            return redirect('account')
+    else:
+        join_form = JoinForm()
+    return render(request, 'app/join.html', {'join_form': join_form})
 
 def login(request):
-    form = LoginForm()
-    return render(request, 'app/login.html', {'login_form': form})
+    if request.method == 'POST':
+        login_form = LoginForm(request.POST)
+        if login_form.is_valid():
+            username = login_form.cleaned_data['username']
+            password = login_form.cleaned_data['password']
+            user = authenticate(request, username=username, password=password)
+            if user is not None:
+                auth_login(request, user)
+                return redirect('account')
+    else:
+            login_form = LoginForm()
+    return render(request, 'app/login.html', {'login_form': login_form})
 
 @login_required(login_url='/login/')
 def account(request):
