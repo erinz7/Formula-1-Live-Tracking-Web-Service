@@ -22,3 +22,15 @@ class Profile(models.Model):
 
     def __str__(self):
         return f"{self.user.username}'s profile"
+
+class Preferences(models.Model):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    favorite_drivers = models.JSONField(default=list, blank=True)
+    favorite_teams = models.JSONField(default=list, blank=True)
+    email_notifications = models.BooleanField(default=False)
+
+
+class Notification(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    message = models.CharField(max_length=255)
+    created = models.DateTimeField(auto_now_add=True)

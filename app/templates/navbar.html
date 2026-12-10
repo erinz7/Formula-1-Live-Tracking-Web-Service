@@ -2,31 +2,27 @@
     <a class="navbar-brand" href="{% url 'home' %}">
         F1 <span class="brand-accent">TRACKING</span>
     </a>
-<ul class="navbar-nav mr-auto">
-    <li class="nav-item">
-        <a class="nav-link" href="live.html">LIVE</a>
-    </li>
+    <ul class="navbar-nav mr-auto">
+        <li class="nav-item">
+            <a class="nav-link" href="{% url 'live' %}">LIVE</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" href="{% url 'schedule' %}">SCHEDULE</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" href="{% url 'standings' %}">STANDINGS</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" href="{% url 'results' %}">RESULTS</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" href="{% url 'drivers' %}">DRIVERS &amp; TEAMS</a>
+        </li>
+    </ul>
 
-    <li class="nav-item">
-        <a class="nav-link" href="schedule.html">SCHEDULE</a>
-    </li>
-
-    <li class="nav-item">
-        <a class="nav-link" href="standings.html">STANDINGS</a>
-    </li>
-
-    <li class="nav-item">
-        <a class="nav-link" href="results.html">RESULTS</a>
-    </li>
-
-    <li class="nav-item">
-        <a class="nav-link" href="drivers.html">DRIVERS & TEAMS</a>
-    </li>
-</ul>
-
-<ul class="navbar-nav">
-    <li class="nav-item">
-        <a class="nav-link account-link" href="account.html">ACCOUNT</a>
-    </li>
-</ul>
+    <ul class="navbar-nav">
+        <li class="nav-item">
+            <a class="nav-link account-link" href="{% url 'account' %}">ACCOUNT</a>
+        </li>
+    </ul>
 </nav>

@@ -3,7 +3,7 @@ import requests
 from django.core.cache import cache
 from datetime import datetime, timedelta, timezone
 from app.forms import JoinForm, LoginForm
-from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth import authenticate, login as auth_login
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from app.models import Profile
@@ -11,6 +11,10 @@ from django.http import Http404
 from .api import (get_drivers, get_championship_standings, fetch_circuit_images,
                   get_session, get_live_standings, get_schedule_by_day,
                   get_race_weekends, split_weekends)
+from urllib.request import urlopen
+from .forms import PreferencesForm
+from .models import Preferences, Notification
+import json
 
 JOLPICA_URL = "https://api.jolpi.ca/ergast/f1/{season}.json"
 HEADERS = {"User-Agent": "my-f1-tracker/0.1 (your-email@example.com)"}
@@ -27,6 +31,7 @@ def join(request):
         join_form = JoinForm(request.POST)
         if join_form.is_valid():
             user = join_form.save()
+            auth_login(request, user)
             return redirect('account')
     else:
         join_form = JoinForm()
@@ -42,14 +47,38 @@ def login(request):
             if user is not None:
                 auth_login(request, user)
                 return redirect('account')
+            else:
+                login_form.add_error(None, 'Invalid username or password')
     else:
-            login_form = LoginForm()
+        login_form = LoginForm()
     return render(request, 'app/login.html', {'login_form': login_form})
 
-@login_required(login_url='/login/')
+@login_required(login_url='login')
 def account(request):
-    return render(account, 'app/account.html')
+    prefs, _ = Preferences.objects.get_or_create(user=request.user)
+    drivers, teams = get_choices()
 
+    if request.method == 'POST' and drivers:
+        form = PreferencesForm(request.POST, drivers=drivers, teams=teams)
+        if form.is_valid():
+            prefs.favorite_drivers = form.cleaned_data['favorite_drivers']
+            prefs.favorite_teams = form.cleaned_data['favorite_teams']
+            prefs.email_notifications = form.cleaned_data['email_notifications']
+            prefs.save()
+            return redirect('account')
+    else:
+        form = PreferencesForm(drivers=drivers, teams=teams, initial={
+            'favorite_drivers': prefs.favorite_drivers,
+            'favorite_teams': prefs.favorite_teams,
+            'email_notifications': prefs.email_notifications,
+        })
+
+    return render(request, 'app/account.html', {
+        'form': form,
+        'loaded': bool(drivers),
+        'notifications': Notification.objects.filter(user=request.user).order_by('-created')[:10],
+    })
+    
 def standings(request):
     return render(standings, 'app/standings.html', {"season": SEASON})
 
@@ -262,3 +291,14 @@ def results(request):
             'available_seasons': available_seasons,
             'error': error,
         })
+
+def get_choices():
+    try:
+        url = 'https://api.openf1.org/v1/drivers?session_key=latest'
+        with urlopen(url, timeout=10) as response:
+            data = json.load(response)
+        drivers = [(str(d['driver_number']), d['full_name']) for d in data]
+        teams = sorted({d['team_name'] for d in data if d['team_name']})
+        return drivers, [(t, t) for t in teams]
+    except (OSError, ValueError, KeyError, TypeError):
+        return [], []

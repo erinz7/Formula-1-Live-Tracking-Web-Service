@@ -1,12 +1,29 @@
 {% extends 'base.html' %}
-{% load static %}
 
-{% block title %} Welcome {% endblock %}
+{% block title %}Account{% endblock %}
 
 {% block content %}
+<div class="container py-4">
+    <h1>Welcome, {{ user.username }}</h1>
 
-    <h1>Account</h1>
+    <h3>Notifications</h3>
+    <ul>
+        {% for n in notifications %}
+            <li>{{ n.message }} <small>({{ n.created|date:"M j" }})</small></li>
+        {% empty %}
+            <li>No notifications yet.</li>
+        {% endfor %}
+    </ul>
 
-    <p> </p>
-
+    <h3>Your favorites</h3>
+    {% if loaded %}
+        <form method="post">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <input type="submit" class="btn btn-primary form-login-btn" value="Save" />
+        </form>
+    {% else %}
+        <p>Couldn't load drivers right now. Please try again later.</p>
+    {% endif %}
+</div>
 {% endblock %}
