@@ -26,11 +26,12 @@ from .models import Notification, Preferences
 
 import logging
 from django.urls import NoReverseMatch, reverse
-from .jolpicaAPI import annotate_weekends, get_latest_race, get_season_races, get_season_standings
+from .jolpicaAPI import annotate_weekends, get_latest_race, get_season_races, get_season_standings, get_season_results, get_season_standings
 
 logger = logging.getLogger(__name__)
 log = logging.getLogger(__name__)
 
+FIRST_SEASON = 1950
 SEASON = "2026"
 FIRST_SEASON = 1950
 DRIVERS_SESSION_KEY = 9839  # OpenF1 session the driver list is read from
@@ -315,87 +316,6 @@ def driver_detail(request, driver_number):
 
     return render(request, 'app/driver_detail.html', {'driver': driver, 'career': career})
 
-# results page: race results for a selected season
-# 
-def results(request):
-    available_seasons = list(range(int(SEASON), 1949, -1))
-    try:
-        selected_season = int(request.GET.get('season', SEASON))
-        if selected_season not in available_seasons:
-            selected_season = int(SEASON)
-    except (TypeError, ValueError):
-        selected_season = int(SEASON)
-
-    def get_season_results():
-        races_by_round = {}
-        offset = 0
-        limit = 100  # Jolpica hard cap per request
-
-        while True:
-            url = f"https://api.jolpi.ca/ergast/f1/{selected_season}/results.json?limit={limit}&offset={offset}"
-            resp = requests.get(url, headers=HEADERS, timeout=10)
-            resp.raise_for_status()
-            mrdata = resp.json()["MRData"]
-
-            for race in mrdata["RaceTable"]["Races"]:
-                rnd = race["round"]
-                if rnd not in races_by_round:
-                    races_by_round[rnd] = race
-                else:
-                    races_by_round[rnd]["Results"].extend(race["Results"])
-
-            total = int(mrdata["total"])
-            offset += limit
-            if offset >= total:
-                break
-
-        return list(races_by_round.values())
-
-    error = None
-    races = []
-    try:
-        races = cache.get_or_set(
-            f"jolpica_results_{selected_season}_v2",
-            get_season_results,
-            timeout=60 * 30,
-        )
-    except Exception as e:
-        error = str(e)
-
-    return render(request, 'app/results.html', {
-        'races': races,
-        'season': selected_season,
-        'available_seasons': available_seasons,
-        'error': error,
-    })
-
-
-# standings page: driver and constructor standings for a selected season
-#
-def standings(request):
-    """Driver and constructor standings for a chosen season (?season=)."""
-    season, available_seasons = _selected_season(request)
-    data = {'drivers': [], 'constructors': [], 'round': None}
-    error = None
-    try:
-        data = cache.get_or_set(
-            f"jolpica_standings_{season}_v1",
-            lambda: get_season_standings(season),
-            timeout=30 * 60,
-        )
-    except JOLPICA_ERRORS:
-        logger.exception("Could not load %s standings", season)
-        error = "Couldn't load standings right now. Try again in a minute."
-
-    return render(request, 'app/standings.html', {
-        'driver_standings': data['drivers'],
-        'constructor_standings': data['constructors'],
-        'round': data['round'],
-        'season': season,
-        'available_seasons': available_seasons,
-        'error': error,
-    })
-
 # helper function for driver and team choices on the account page 
 #
 def get_choices():
@@ -419,3 +339,62 @@ def _selected_season(request):
     if selected not in available:
         selected = int(SEASON)
     return selected, available
+
+def _season_choice(request):
+    """Season from ?season=, falling back to the current one. Returns (selected, available)."""
+    available = list(range(int(HOME_SEASON), FIRST_SEASON - 1, -1))
+    try:
+        selected = int(request.GET.get('season', HOME_SEASON))
+    except (TypeError, ValueError):
+        selected = int(HOME_SEASON)
+    if selected not in available:
+        selected = int(HOME_SEASON)
+    return selected, available
+
+
+def results(request):
+    """Race results for a chosen season (?season=)."""
+    season, available_seasons = _season_choice(request)
+    races = []
+    error = None
+    try:
+        races = cache.get_or_set(
+            f"jolpica_results_{season}_v2",
+            lambda: get_season_results(season),
+            timeout=30 * 60,
+        )
+    except JOLPICA_ERRORS:
+        log.exception("Could not load %s results", season)
+        error = "Couldn't load results right now. Try again in a minute."
+
+    return render(request, 'app/results.html', {
+        'races': races,
+        'season': season,
+        'available_seasons': available_seasons,
+        'error': error,
+    })
+
+
+def standings(request):
+    """Driver and constructor standings for a chosen season (?season=)."""
+    season, available_seasons = _season_choice(request)
+    data = {'drivers': [], 'constructors': [], 'round': None}
+    error = None
+    try:
+        data = cache.get_or_set(
+            f"jolpica_standings_{season}_v1",
+            lambda: get_season_standings(season),
+            timeout=30 * 60,
+        )
+    except JOLPICA_ERRORS:
+        log.exception("Could not load %s standings", season)
+        error = "Couldn't load standings right now. Try again in a minute."
+
+    return render(request, 'app/standings.html', {
+        'driver_standings': data['drivers'],
+        'constructor_standings': data['constructors'],
+        'round': data['round'],
+        'season': season,
+        'available_seasons': available_seasons,
+        'error': error,
+    })
