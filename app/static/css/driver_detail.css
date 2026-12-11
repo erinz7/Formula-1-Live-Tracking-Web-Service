@@ -1,0 +1,86 @@
+/* extra styles for the driver detail page; the base look lives in drivers.css */
+
+.champion-badge {
+    display: inline-block;
+    margin-top: 0.6rem;
+    padding: 0.2rem 0.7rem;
+    border-radius: 999px;
+    background: var(--team-color, #e10600);
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.career {
+    margin-top: 2rem;
+}
+.career-heading {
+    margin: 2rem 0 1rem;
+    padding-left: 0.8rem;
+    border-left: 4px solid var(--team-color, #e10600);
+    font-size: 1.3rem;
+    font-weight: 700;
+}
+.career > .career-heading:first-child {
+    margin-top: 0;
+}
+.career-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 0.8rem;
+}
+.career-titles {
+    margin: 1rem 0 0;
+    color: rgba(127, 127, 127, 0.95);
+}
+
+/* season table */
+.career-table-wrap {
+    overflow-x: auto;
+    border: 1px solid rgba(127, 127, 127, 0.28);
+    border-radius: 12px;
+}
+.career-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.92rem;
+}
+.career-table th,
+.career-table td {
+    padding: 0.6rem 0.9rem;
+    text-align: left;
+    white-space: nowrap;
+}
+.career-table th {
+    border-bottom: 1px solid rgba(127, 127, 127, 0.28);
+    color: rgba(127, 127, 127, 0.95);
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+.career-table tbody tr:nth-child(even) {
+    background: rgba(127, 127, 127, 0.08);
+}
+.career-table tbody tr.champion {
+    background: rgba(225, 6, 0, 0.12);
+    background: color-mix(in srgb, var(--team-color, #e10600) 18%, transparent);
+    font-weight: 700;
+}
+.title-tag {
+    margin-left: 0.4rem;
+    padding: 0.1rem 0.45rem;
+    border-radius: 999px;
+    background: var(--team-color, #e10600);
+    color: #fff;
+    font-size: 0.65rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.career-note {
+    margin-top: 0.8rem;
+    color: rgba(127, 127, 127, 0.95);
+    font-size: 0.85rem;
+}

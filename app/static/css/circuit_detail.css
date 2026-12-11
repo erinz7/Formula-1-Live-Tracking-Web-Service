@@ -1,0 +1,211 @@
+/* Circuit page. The hero card reuses the driver page classes from drivers.css;
+   everything below is extra. */
+
+.circuit-page {
+    --team-color: #e10600;
+    --accent: #e10600;
+    --line: rgba(127, 127, 127, 0.28);
+    --soft: rgba(127, 127, 127, 0.08);
+    --muted: rgba(127, 127, 127, 0.95);
+}
+
+/* hero: the map sits where the driver headshot does */
+.circuit-media {
+    position: relative;
+    min-height: 300px;
+    padding: 0;
+    overflow: hidden;
+}
+.circuit-media iframe {
+    display: block;
+    width: 100%;
+    height: 100%;
+    min-height: 300px;
+    border: 0;
+}
+.circuit-no-map {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 300px;
+    color: var(--muted);
+}
+.circuit-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 1.2rem;
+    margin: 1.2rem 0 0;
+    font-size: 0.88rem;
+}
+.circuit-links a {
+    color: var(--muted);
+    text-decoration: none;
+}
+.circuit-links a:hover {
+    color: var(--accent);
+}
+.circuit-coords {
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+}
+
+/* lap record spotlight */
+.record-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.3rem;
+    margin: 1.5rem 0 0;
+    padding: 1.6rem 1.8rem;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #e10600, #7a0300);
+    color: #fff;
+}
+.record-label {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    opacity: 0.85;
+}
+.record-time {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(2rem, 7vw, 3.4rem);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+}
+.record-meta {
+    font-size: 0.95rem;
+    opacity: 0.92;
+}
+
+/* section headings, same accent bar as the driver page */
+.circuit-heading {
+    margin: 2rem 0 1rem;
+    padding-left: 0.8rem;
+    border-left: 4px solid var(--accent);
+    font-size: 1.3rem;
+    font-weight: 700;
+}
+
+/* win leaderboards */
+.board-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 0 2rem;
+}
+.board-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+.board-list li {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.25rem 1rem;
+    margin-bottom: 0.9rem;
+}
+.board-name {
+    font-weight: 600;
+}
+.board-count {
+    font-family: 'Orbitron', sans-serif;
+    font-variant-numeric: tabular-nums;
+}
+.board-bar {
+    grid-column: 1 / -1;
+}
+
+/* progress bars (leaderboards and the pace column) */
+.board-bar,
+.pace-bar {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 8px;
+    border: 0;
+    border-radius: 999px;
+    background: rgba(127, 127, 127, 0.22);
+    overflow: hidden;
+}
+.pace-bar {
+    min-width: 110px;
+    height: 6px;
+}
+.board-bar::-webkit-progress-bar,
+.pace-bar::-webkit-progress-bar {
+    background: rgba(127, 127, 127, 0.22);
+}
+.board-bar::-webkit-progress-value,
+.pace-bar::-webkit-progress-value {
+    background: linear-gradient(90deg, #7a0300, #e10600);
+    border-radius: 999px;
+}
+.board-bar::-moz-progress-bar,
+.pace-bar::-moz-progress-bar {
+    background: linear-gradient(90deg, #7a0300, #e10600);
+    border-radius: 999px;
+}
+
+/* tables */
+.table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+}
+.circuit-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.92rem;
+}
+.circuit-table th,
+.circuit-table td {
+    padding: 0.65rem 1rem;
+    text-align: left;
+    white-space: nowrap;
+}
+.circuit-table th {
+    border-bottom: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+.circuit-table tbody tr {
+    transition: background 0.15s;
+}
+.circuit-table tbody tr:nth-child(even) {
+    background: var(--soft);
+}
+.circuit-table tbody tr:hover {
+    background: rgba(225, 6, 0, 0.14);
+}
+.circuit-table tbody tr.record {
+    background: rgba(225, 6, 0, 0.2);
+    font-weight: 700;
+}
+
+.circuit-note,
+.circuit-error {
+    margin-top: 0.8rem;
+    color: var(--muted);
+    font-size: 0.85rem;
+}
+
+@media (max-width: 560px) {
+    .circuit-media,
+    .circuit-media iframe,
+    .circuit-no-map {
+        min-height: 220px;
+    }
+    .record-card {
+        padding: 1.2rem;
+    }
+}
+
+.circuit-page .back-link {
+    display: inline-block;
+    margin-bottom: 0.9rem;
+}

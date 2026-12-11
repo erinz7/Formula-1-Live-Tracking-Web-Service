@@ -1,4 +1,3 @@
-"""Client for the OpenF1 API: drivers, sessions, live positions and race weekends."""
 from datetime import datetime, timedelta, timezone
 
 import requests

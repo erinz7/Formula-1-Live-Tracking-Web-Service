@@ -3,6 +3,7 @@
 {% load static %}
 {% block extra_css %}
     <link rel="stylesheet" href="{% static 'css/drivers.css' %}">
+    <link rel="stylesheet" href="{% static 'css/driver_detail.css' %}">
 {% endblock %}
 
 {% block title %}{{ driver.full_name }} - Driver Profile{% endblock %}
@@ -26,6 +27,9 @@
                     <span class="detail-number-badge">#{{ driver.driver_number }}</span>
                     <h1 class="detail-driver-name">{{ driver.full_name }}</h1>
                     <p class="detail-team-label">{{ driver.team_name }}</p>
+                    {% if career and career.title_count %}
+                    <span class="champion-badge">{{ career.title_count }}&times; World Champion</span>
+                    {% endif %}
                 </div>
 
                 <div class="telemetry-grid">
@@ -47,5 +51,91 @@
             </div>
         </div>
     </div>
+
+    {% if career %}
+    <!-- Career stats (Jolpica) -->
+    <section class="career" style="--team-color: #{{ driver.team_colour|default:'e10600' }};">
+        <h2 class="career-heading">Career</h2>
+
+        <div class="telemetry-grid career-grid">
+            <div class="telemetry-box">
+                <span class="telemetry-label">WORLD TITLES</span>
+                <span class="telemetry-value">{{ career.title_count }}</span>
+            </div>
+            <div class="telemetry-box">
+                <span class="telemetry-label">RACE WINS</span>
+                <span class="telemetry-value">{{ career.wins }}</span>
+            </div>
+            <div class="telemetry-box">
+                <span class="telemetry-label">PODIUMS</span>
+                <span class="telemetry-value">{{ career.podiums }}</span>
+            </div>
+            <div class="telemetry-box">
+                <span class="telemetry-label">POLE POSITIONS</span>
+                <span class="telemetry-value">{{ career.poles }}</span>
+            </div>
+            <div class="telemetry-box">
+                <span class="telemetry-label">FASTEST LAPS</span>
+                <span class="telemetry-value">{{ career.fastest_laps }}</span>
+            </div>
+            <div class="telemetry-box">
+                <span class="telemetry-label">RACE ENTRIES</span>
+                <span class="telemetry-value">{{ career.entries }}</span>
+            </div>
+            <div class="telemetry-box">
+                <span class="telemetry-label">CAREER POINTS</span>
+                <span class="telemetry-value">{{ career.points }}</span>
+            </div>
+            <div class="telemetry-box">
+                <span class="telemetry-label">BEST CHAMPIONSHIP FINISH</span>
+                <span class="telemetry-value">{% if career.best_finish %}P{{ career.best_finish }}{% else %}&mdash;{% endif %}</span>
+            </div>
+            {% if career.first_season %}
+            <div class="telemetry-box">
+                <span class="telemetry-label">SEASONS</span>
+                <span class="telemetry-value">{{ career.first_season }}{% if career.last_season != career.first_season %}&ndash;{{ career.last_season }}{% endif %} ({{ career.seasons_count }})</span>
+            </div>
+            {% endif %}
+            {% if career.born %}
+            <div class="telemetry-box">
+                <span class="telemetry-label">BORN</span>
+                <span class="telemetry-value">{{ career.born }}{% if career.age %} (age {{ career.age }}){% endif %}</span>
+            </div>
+            {% endif %}
+        </div>
+
+        {% if career.titles %}
+        <p class="career-titles"><strong>Championship years:</strong> {{ career.titles|join:", " }}</p>
+        {% endif %}
+
+        {% if career.seasons %}
+        <h2 class="career-heading">Season by season</h2>
+        <div class="career-table-wrap">
+            <table class="career-table">
+                <thead>
+                    <tr><th>Year</th><th>Team</th><th>Pos</th><th>Points</th><th>Wins</th></tr>
+                </thead>
+                <tbody>
+                    {% for s in career.seasons %}
+                    <tr{% if s.champion %} class="champion"{% endif %}>
+                        <td>{{ s.season }}</td>
+                        <td>{{ s.team }}</td>
+                        <td>{{ s.position }}{% if s.champion %} <span class="title-tag">Champion</span>{% endif %}</td>
+                        <td>{{ s.points }}</td>
+                        <td>{{ s.wins }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+
+        {% if career.first_season and career.first_season < 2004 %}
+        <p class="career-note">Pole and fastest-lap totals only count races where that data exists (poles from 1994, fastest laps from 2004), so they undercount earlier careers.</p>
+        {% endif %}
+    </section>
+    {% else %}
+    <p class="career-note">Career stats aren't available for this driver right now.</p>
+    {% endif %}
 </div>
 {% endblock %}

@@ -1,4 +1,6 @@
 """Client for the Jolpica F1 API (Ergast-compatible): schedule, results, standings, circuits."""
+import threading
+import time
 from collections import Counter
 from datetime import date, datetime, timezone
 
@@ -10,10 +12,36 @@ HEADERS = {"User-Agent": f"my-f1-tracker/0.1 ({CONTACT})"}
 PAGE_SIZE = 100  # Jolpica's max per request
 
 
+MIN_INTERVAL = 0.3  # Jolpica allows bursts of 4 requests/second; stay under that
+_throttle_lock = threading.Lock()
+_last_request = 0.0
+
+
+def _wait_turn():
+    """Space requests out so a page that needs several calls doesn't trip the rate limit."""
+    global _last_request
+    with _throttle_lock:
+        delay = _last_request + MIN_INTERVAL - time.monotonic()
+        if delay > 0:
+            time.sleep(delay)
+        _last_request = time.monotonic()
+
+
 def _get(path, **params):
-    resp = requests.get(f"{BASE_URL}/{path}.json", params=params, headers=HEADERS, timeout=10)
+    """GET one Jolpica endpoint and return its MRData. Retries once if rate limited (429)."""
+    for attempt in range(2):
+        _wait_turn()
+        resp = requests.get(f"{BASE_URL}/{path}.json", params=params, headers=HEADERS, timeout=10)
+        if resp.status_code != 429 or attempt == 1:
+            break
+        time.sleep(1.5)
     resp.raise_for_status()
     return resp.json()["MRData"]
+
+
+def _total(path):
+    """How many rows Jolpica reports for a query, without downloading them."""
+    return int(_get(path, limit=1)["total"])
 
 
 def _all_races(path):
@@ -27,7 +55,7 @@ def _all_races(path):
             return races
 
 
-# schedule
+# ---------------------------------------------------------------- schedule
 
 def get_season_races(season):
     """Raw race list for a season (safe to cache)."""
@@ -40,6 +68,32 @@ def _date_range(start, end):
     if start.month == end.month:
         return f"{start:%b} {start.day}–{end.day}"
     return f"{start:%b} {start.day} – {end:%b} {end.day}"
+
+
+SESSION_LABELS = (
+    ("FirstPractice", "Practice 1"),
+    ("SecondPractice", "Practice 2"),
+    ("ThirdPractice", "Practice 3"),
+    ("SprintQualifying", "Sprint Qualifying"),
+    ("SprintShootout", "Sprint Shootout"),
+    ("Sprint", "Sprint"),
+    ("Qualifying", "Qualifying"),
+)
+
+
+def _start_iso(block):
+    """UTC start time like 2026-12-06T13:00:00Z, or None when Jolpica has no time."""
+    if block.get("time"):
+        return f"{block['date']}T{block['time']}"
+    return None
+
+
+def _sessions(race):
+    """The weekend's sessions in start order, ending with the race."""
+    found = [{"name": label, "date": date.fromisoformat(race[key]["date"]), "iso": _start_iso(race[key])}
+             for key, label in SESSION_LABELS if key in race]
+    found.append({"name": "Race", "date": date.fromisoformat(race["date"]), "iso": _start_iso(race)})
+    return sorted(found, key=lambda x: (x["date"], x["iso"] or ""))
 
 
 def annotate_weekends(races, today=None):
@@ -74,13 +128,15 @@ def annotate_weekends(races, today=None):
             "locality": loc.get("locality", ""),
             "country": loc.get("country", ""),
             "date_range": _date_range(start, end),
+            "start_iso": _start_iso(race),
+            "sessions": _sessions(race),
             "status": status,
         })
     return rows
 
 
 
-# results
+# ----------------------------------------------------------------- results
 
 def get_season_results(season):
     """Every race result for a season, one entry per round.
@@ -104,7 +160,44 @@ def get_season_results(season):
     return list(races_by_round.values())
 
 
-# standings
+def get_latest_race(season):
+    """The most recent completed race: podium and fastest lap, or None before round 1."""
+    races = _get(f"{season}/last/results", limit=PAGE_SIZE)["RaceTable"]["Races"]
+    if not races:
+        return None
+    race = races[0]
+    podium = []
+    for r in race["Results"][:3]:
+        driver = r["Driver"]
+        podium.append({
+            "position": r["position"],
+            "name": f"{driver['givenName']} {driver['familyName']}",
+            "code": driver.get("code", ""),
+            "team": r["Constructor"]["name"],
+            "time": (r.get("Time") or {}).get("time") or r.get("status", ""),
+        })
+    fastest = None
+    for r in race["Results"]:
+        lap = r.get("FastestLap")
+        if lap and lap.get("rank") == "1":
+            fastest = {
+                "name": f"{r['Driver']['givenName']} {r['Driver']['familyName']}",
+                "time": lap.get("Time", {}).get("time", ""),
+            }
+            break
+    return {
+        "round": race["round"],
+        "name": race["raceName"],
+        "date": date.fromisoformat(race["date"]),
+        "circuit_id": race["Circuit"]["circuitId"],
+        "circuit_name": race["Circuit"]["circuitName"],
+        "podium": podium,
+        "fastest_lap": fastest,
+    }
+
+
+# --------------------------------------------------------------- standings
+
 def _with_gap(standings):
     """Add each entry's points gap to the leader ("LEADER", "-12", ...)."""
     if standings:
@@ -126,7 +219,113 @@ def get_season_standings(season):
         "round": drivers[0].get("round") if drivers else None,
     }
 
-# circuit
+# ------------------------------------------------------------------ drivers
+
+def get_season_drivers(season):
+    """Everyone who drove in a season (used to match OpenF1 drivers to Jolpica ids)."""
+    return _get(f"{season}/drivers", limit=PAGE_SIZE)["DriverTable"]["Drivers"]
+
+
+def find_driver_id(drivers, code=None, last_name=None):
+    """Match an OpenF1 driver to a Jolpica driverId: 3-letter code first, then a unique surname."""
+    code = (code or "").upper()
+    if code:
+        for d in drivers:
+            if d.get("code", "").upper() == code:
+                return d["driverId"]
+    last = (last_name or "").casefold()
+    matches = [d for d in drivers if d["familyName"].casefold() == last] if last else []
+    return matches[0]["driverId"] if len(matches) == 1 else None
+
+
+def get_driver_career(driver_id, ongoing_season=None):
+    """Career totals plus season-by-season standings for one driver (None if unknown).
+
+    ongoing_season: a season that isn't finished yet. Leading its standings doesn't
+    count as a title. Makes 8 requests, so cache the result.
+    """
+    base = f"drivers/{driver_id}"
+    drivers = _get(base)["DriverTable"]["Drivers"]
+    if not drivers:
+        return None
+    standings = _get(f"{base}/driverstandings", limit=PAGE_SIZE)["StandingsTable"]["StandingsLists"]
+    counts = {
+        "wins": _total(f"{base}/results/1"),
+        "second": _total(f"{base}/results/2"),
+        "third": _total(f"{base}/results/3"),
+        "entries": _total(f"{base}/results"),
+        "poles": _total(f"{base}/qualifying/1"),
+        "fastest_laps": _total(f"{base}/fastest/1/results"),
+    }
+    return build_career(drivers[0], standings, counts, ongoing_season)
+
+
+def _format_points(value):
+    return f"{value:,.1f}".rstrip("0").rstrip(".")
+
+
+def build_career(info, standings, counts, ongoing_season=None, today=None):
+    today = today or datetime.now(timezone.utc).date()
+
+    seasons = []
+    total_points = 0.0
+    best_finish = None
+    for entry_list in standings:
+        entries = entry_list.get("DriverStandings") or []
+        if not entries:
+            continue
+        entry = entries[0]
+        year = int(entry_list["season"])
+        position = str(entry.get("position", ""))
+        try:
+            points = float(entry.get("points", 0))
+        except ValueError:
+            points = 0.0
+        total_points += points
+        if position.isdigit():
+            best_finish = int(position) if best_finish is None else min(best_finish, int(position))
+        seasons.append({
+            "season": year,
+            "team": " / ".join(c["name"] for c in entry.get("Constructors", [])),
+            "position": entry.get("positionText") or position,
+            "points": _format_points(points),
+            "wins": int(entry.get("wins", 0)),
+            "champion": position == "1" and year != ongoing_season,
+        })
+    seasons.sort(key=lambda s: s["season"], reverse=True)
+    titles = [s["season"] for s in seasons if s["champion"]]
+
+    try:
+        born = date.fromisoformat(info["dateOfBirth"])
+    except (KeyError, TypeError, ValueError):
+        born = None
+    age = None
+    if born:
+        age = today.year - born.year - ((today.month, today.day) < (born.month, born.day))
+
+    return {
+        "name": f'{info.get("givenName", "")} {info.get("familyName", "")}'.strip(),
+        "nationality": info.get("nationality", ""),
+        "wiki_url": info.get("url", ""),
+        "born": f"{born.day} {born:%b} {born.year}" if born else "",
+        "age": age,
+        "titles": titles,
+        "title_count": len(titles),
+        "wins": counts["wins"],
+        "podiums": counts["wins"] + counts["second"] + counts["third"],
+        "poles": counts["poles"],
+        "fastest_laps": counts["fastest_laps"],
+        "entries": counts["entries"],
+        "points": _format_points(total_points),
+        "best_finish": best_finish,
+        "first_season": seasons[-1]["season"] if seasons else None,
+        "last_season": seasons[0]["season"] if seasons else None,
+        "seasons_count": len(seasons),
+        "seasons": seasons,
+    }
+
+
+# ----------------------------------------------------------------- circuit
 
 def get_circuit_detail(circuit_id):
     """Circuit info plus winners and fastest laps across every F1 race held there.
@@ -155,6 +354,30 @@ def _top(counter):
         return None
     best = max(counter.values())
     return {"names": sorted(n for n, c in counter.items() if c == best), "count": best}
+
+
+def _leaderboard(counter, limit=5):
+    """Top entries as [{'name', 'count', 'pct'}], pct relative to the leader (for a bar)."""
+    ranked = sorted(counter.items(), key=lambda kv: (-kv[1], kv[0]))[:limit]
+    if not ranked:
+        return []
+    best = ranked[0][1]
+    return [{"name": n, "count": c, "pct": round(c / best * 100)} for n, c in ranked]
+
+
+def _add_pace_bars(laps):
+    """Give each fastest lap a 40-100 'bar' value: the quicker the lap, the fuller the bar."""
+    seconds = [l["seconds"] for l in laps if l["seconds"] is not None]
+    if not seconds:
+        return
+    slowest, fastest = max(seconds), min(seconds)
+    for lap in laps:
+        if lap["seconds"] is None:
+            lap["bar"] = 0
+        elif slowest == fastest:
+            lap["bar"] = 100
+        else:
+            lap["bar"] = 40 + round(60 * (slowest - lap["seconds"]) / (slowest - fastest))
 
 
 def _map(loc):
@@ -207,6 +430,7 @@ def build_history(circuit, winner_races, fastest_races):
 
     timed = [l for l in laps if l["seconds"] is not None]
     lap_record = min(timed, key=lambda l: l["seconds"]) if timed else None
+    _add_pace_bars(laps)
 
     seasons = [w["season"] for w in winners]
     return {
@@ -221,6 +445,8 @@ def build_history(circuit, winner_races, fastest_races):
         "last_year": max(seasons) if seasons else None,
         "top_drivers": _top(Counter(w["driver"] for w in winners)),
         "top_constructors": _top(Counter(w["constructor"] for w in winners)),
+        "driver_board": _leaderboard(Counter(w["driver"] for w in winners)),
+        "team_board": _leaderboard(Counter(w["constructor"] for w in winners)),
         "lap_record": lap_record,
         "fastest_laps": laps,
         "winners": winners,

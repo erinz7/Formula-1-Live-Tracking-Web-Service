@@ -5,6 +5,7 @@
 
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'css/standings.css' %}">
+<link rel="stylesheet" href="{% static 'css/standings_layout.css' %}">
 {% endblock %}
 
 {% block content %}
@@ -32,123 +33,96 @@
     </header>
 
     {% if error %}
-    <div class="standings-error">Failed to load standings: {{ error }}</div>
+    <div class="standings-error">{{ error }}</div>
     {% endif %}
 
-    <nav class="tab-bar" role="tablist" aria-label="Championship Standings">
-        <button
-            type="button"
-            class="tab-btn active"
-            role="tab"
-            aria-selected="true"
-            aria-controls="tab-drivers"
-            onclick="switchTab('drivers', this)"
-        >
-            Drivers Championship
-        </button>
-        <button
-            type="button"
-            class="tab-btn"
-            role="tab"
-            aria-selected="false"
-            aria-controls="tab-constructors"
-            onclick="switchTab('constructors', this)"
-        >
-            Constructors Championship
-        </button>
+    <nav class="jump-nav" aria-label="Jump to a standings table">
+        <a href="#drivers">Drivers Championship</a>
+        <a href="#constructors">Constructors Championship</a>
     </nav>
 
-    <div id="tab-drivers" class="tab-panel active" role="tabpanel">
+    <section id="drivers" class="standings-block">
+        <h2 class="block-title">Drivers Championship</h2>
         {% if driver_standings %}
         <div class="table-card">
-            <table class="standings-table">
-                <thead>
-                    <tr>
-                        <th scope="col">Pos</th>
-                        <th scope="col">Driver</th>
-                        <th scope="col">Nationality</th>
-                        <th scope="col">Team</th>
-                        <th scope="col" class="num">Wins</th>
-                        <th scope="col" class="num">Gap</th>
-                        <th scope="col" class="num">Points</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for row in driver_standings %}
-                    <tr>
-                        <td class="pos-cell pos-{{ row.position }}">{{ row.positionText }}</td>
-                        <td class="driver-cell">
-                            <span class="given-name">{{ row.Driver.givenName }}</span>
-                            <strong class="family-name">{{ row.Driver.familyName }}</strong>
-                            {% if row.Driver.code %}
-                            <span class="code-tag">{{ row.Driver.code }}</span>
-                            {% endif %}
-                        </td>
-                        <td class="muted-cell">{{ row.Driver.nationality }}</td>
-                        <td class="team-cell">
-                            {% for team in row.Constructors %}{{ team.name }}{% if not forloop.last %}, {% endif %}{% endfor %}
-                        </td>
-                        <td class="num">{{ row.wins }}</td>
-                        <td class="num gap-cell {% if row.gap == 'LEADER' %}is-leader{% endif %}">{{ row.gap }}</td>
-                        <td class="num pts-cell">{{ row.points }}</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+            <div class="table-scroll">
+                <table class="standings-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Pos</th>
+                            <th scope="col">Driver</th>
+                            <th scope="col" class="hide-sm">Nationality</th>
+                            <th scope="col">Team</th>
+                            <th scope="col" class="num">Wins</th>
+                            <th scope="col" class="num">Gap</th>
+                            <th scope="col" class="num">Points</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in driver_standings %}
+                        <tr>
+                            <td class="pos-cell pos-{{ row.position }}">{{ row.positionText }}</td>
+                            <td class="driver-cell">
+                                <span class="given-name">{{ row.Driver.givenName }}</span>
+                                <strong class="family-name">{{ row.Driver.familyName }}</strong>
+                                {% if row.Driver.code %}
+                                <span class="code-tag">{{ row.Driver.code }}</span>
+                                {% endif %}
+                            </td>
+                            <td class="muted-cell hide-sm">{{ row.Driver.nationality }}</td>
+                            <td class="team-cell">
+                                {% for team in row.Constructors %}{{ team.name }}{% if not forloop.last %}, {% endif %}{% endfor %}
+                            </td>
+                            <td class="num">{{ row.wins }}</td>
+                            <td class="num gap-cell {% if row.gap == 'LEADER' %}is-leader{% endif %}">{{ row.gap }}</td>
+                            <td class="num pts-cell">{{ row.points }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
         </div>
         {% elif not error %}
         <div class="empty-state">No driver standings available for the {{ season }} season yet.</div>
         {% endif %}
-    </div>
+    </section>
 
-    <div id="tab-constructors" class="tab-panel" role="tabpanel">
+    <section id="constructors" class="standings-block">
+        <h2 class="block-title">Constructors Championship</h2>
         {% if constructor_standings %}
         <div class="table-card">
-            <table class="standings-table">
-                <thead>
-                    <tr>
-                        <th scope="col">Pos</th>
-                        <th scope="col">Constructor</th>
-                        <th scope="col">Nationality</th>
-                        <th scope="col" class="num">Wins</th>
-                        <th scope="col" class="num">Gap</th>
-                        <th scope="col" class="num">Points</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for row in constructor_standings %}
-                    <tr>
-                        <td class="pos-cell pos-{{ row.position }}">{{ row.positionText }}</td>
-                        <td class="driver-cell">
-                            <strong class="family-name">{{ row.Constructor.name }}</strong>
-                        </td>
-                        <td class="muted-cell">{{ row.Constructor.nationality }}</td>
-                        <td class="num">{{ row.wins }}</td>
-                        <td class="num gap-cell {% if row.gap == 'LEADER' %}is-leader{% endif %}">{{ row.gap }}</td>
-                        <td class="num pts-cell">{{ row.points }}</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+            <div class="table-scroll">
+                <table class="standings-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Pos</th>
+                            <th scope="col">Constructor</th>
+                            <th scope="col" class="hide-sm">Nationality</th>
+                            <th scope="col" class="num">Wins</th>
+                            <th scope="col" class="num">Gap</th>
+                            <th scope="col" class="num">Points</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in constructor_standings %}
+                        <tr>
+                            <td class="pos-cell pos-{{ row.position }}">{{ row.positionText }}</td>
+                            <td class="driver-cell">
+                                <strong class="family-name">{{ row.Constructor.name }}</strong>
+                            </td>
+                            <td class="muted-cell hide-sm">{{ row.Constructor.nationality }}</td>
+                            <td class="num">{{ row.wins }}</td>
+                            <td class="num gap-cell {% if row.gap == 'LEADER' %}is-leader{% endif %}">{{ row.gap }}</td>
+                            <td class="num pts-cell">{{ row.points }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
         </div>
         {% elif not error %}
         <div class="empty-state">No constructor standings available for the {{ season }} season.</div>
         {% endif %}
-    </div>
+    </section>
 </section>
-
-<script>
-function switchTab(tabName, btn) {
-    document.querySelectorAll('.tab-panel').forEach(function (panel) {
-        panel.classList.remove('active');
-    });
-    document.querySelectorAll('.tab-btn').forEach(function (button) {
-        button.classList.remove('active');
-        button.setAttribute('aria-selected', 'false');
-    });
-    document.getElementById('tab-' + tabName).classList.add('active');
-    btn.classList.add('active');
-    btn.setAttribute('aria-selected', 'true');
-}
-</script>
 {% endblock %}

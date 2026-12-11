@@ -1,11 +1,13 @@
 {% extends 'base.html' %}
 {% load static %}
 
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'css/schedule.css' %}">
+{% endblock %}
+
 {% block title %}{{ season }} Schedule{% endblock %}
 
 {% block content %}
-<link rel="stylesheet" href="{% static 'css/schedule.css' %}">
-{% now "Y-m-d" as today %}
 
 <div class="container schedule-page">
 
@@ -14,55 +16,36 @@
         <h1>{{ season }} Schedule</h1>
     </header>
 
-    <div class="date-strip" role="tablist">
-        {% for day in days %}
-        {% with iso=day.date|date:'Y-m-d' %}
-        <button type="button" role="tab"
-                class="date-tab{% if day.date == selected %} active{% endif %}{% if iso == today %} is-today{% endif %}"
-                data-day="{{ iso }}">
-            <span class="date-tab-weekday">{{ day.date|date:"D" }}</span>
-            <span class="date-tab-day">{{ day.date|date:"j" }}</span>
-            <span class="date-tab-month">{{ day.date|date:"M" }}</span>
-        </button>
-        {% endwith %}
-        {% endfor %}
-    </div>
+    {% if error %}
+    <p class="schedule-error">{{ error }}</p>
+    {% endif %}
 
-    {% for day in days %}
-    {% with iso=day.date|date:'Y-m-d' %}
-    <section class="day-panel{% if day.date != selected %} d-none{% endif %}" data-day="{{ iso }}">
+    {% if season_over %}
+    <p class="schedule-note">The {{ season }} season is complete.</p>
+    {% endif %}
 
-        <h2 class="day-heading">
-            {{ day.date|date:"l, F j" }}
-            {% if iso == today %}<span class="today-badge">Today</span>{% endif %}
-        </h2>
-
-        {% for s in day.sessions %}
-            {% ifchanged s.meeting_name %}
-            <h3 class="meeting-name">{{ s.meeting_name }}</h3>
-            {% endifchanged %}
-
-            <article class="session-row session-{{ s.session_name|slugify }}">
-                <div class="session-time">
-                    {{ s.local_time }}
-                    <small>local time</small>
-                </div>
-                <div class="session-info">
-                    <span class="session-name">{{ s.session_name }}</span>
-                    <span class="session-venue">
-                        {{ s.circuit }}{% if s.location != s.circuit %}, {{ s.location }}{% endif %}
+    <ol class="race-list{% if season_over %} season-over{% endif %}">
+        {% for w in weekends %}
+        <li>
+            <div class="race-row {{ w.status }}">
+                <span class="race-round">{{ w.round }}</span>
+                <span class="race-main">
+                    <span class="race-name">
+                        {{ w.name }}{% if w.status == "next" %}<span class="next-badge">Next</span>{% endif %}
                     </span>
-                </div>
-            </article>
+                    <span class="race-venue">{{ w.circuit_name }} &middot; {{ w.locality }}, {{ w.country }}</span>
+                </span>
+                <span class="race-dates">{{ w.date_range }}</span>
+                <a class="race-link" href="{% url 'circuit_detail' w.circuit_id %}"
+                   aria-label="Circuit details for {{ w.name }}"><span class="race-btn">Circuit</span></a>
+            </div>
+        </li>
+        {% empty %}
+        {% if not error %}
+        <li class="schedule-empty">No races found for {{ season }}.</li>
+        {% endif %}
         {% endfor %}
-
-    </section>
-    {% endwith %}
-    {% empty %}
-    <p class="schedule-empty">No sessions found for {{ season }}.</p>
-    {% endfor %}
+    </ol>
 
 </div>
-
-<script src="{% static 'js/schedule.js' %}"></script>
 {% endblock %}

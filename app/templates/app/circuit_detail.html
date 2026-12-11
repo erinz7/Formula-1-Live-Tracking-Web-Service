@@ -1,1 +1,165 @@
-  
+{% extends 'base.html' %}
+{% load static %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'css/drivers.css' %}">
+    <link rel="stylesheet" href="{% static 'css/circuit.css' %}">
+{% endblock %}
+
+{% block title %}{% if circuit %}{{ circuit.name }}{% else %}Circuit{% endif %}{% endblock %}
+
+{% block content %}
+<div class="container py-4 circuit-page">
+    <!-- Back Link -->
+    <a href="{% url 'schedule' %}" class="back-link mb-4 d-inline-block">&larr; Back to Schedule</a>
+
+    {% if error %}
+    <p class="circuit-error">{{ error }}</p>
+    {% endif %}
+
+    {% if circuit %}
+
+    <!-- Hero card: map on the left, identity and quick facts on the right -->
+    <div class="f1-detail-card">
+        <div class="detail-grid">
+            <div class="detail-media-box circuit-media">
+                {% if circuit.map %}
+                <iframe title="Map of {{ circuit.name }}" loading="lazy"
+                        src="https://www.openstreetmap.org/export/embed.html?bbox={{ circuit.map.bbox }}&amp;layer=mapnik&amp;marker={{ circuit.map.lat }}%2C{{ circuit.map.lon }}"></iframe>
+                {% else %}
+                <div class="circuit-no-map">Map unavailable</div>
+                {% endif %}
+            </div>
+
+            <div class="detail-content">
+                <div class="detail-header">
+                    <span class="detail-number-badge">{% if circuit.first_year %}Since {{ circuit.first_year }}{% else %}New circuit{% endif %}</span>
+                    <h1 class="detail-driver-name">{{ circuit.name }}</h1>
+                    <p class="detail-team-label">{{ circuit.locality }}, {{ circuit.country }}</p>
+                </div>
+
+                <div class="telemetry-grid">
+                    <div class="telemetry-box">
+                        <span class="telemetry-label">GRANDS PRIX HELD</span>
+                        <span class="telemetry-value">{{ circuit.races_held }}</span>
+                    </div>
+                    <div class="telemetry-box">
+                        <span class="telemetry-label">FIRST RACE</span>
+                        <span class="telemetry-value">{% if circuit.first_year %}{{ circuit.first_year }}{% else %}&mdash;{% endif %}</span>
+                    </div>
+                    <div class="telemetry-box">
+                        <span class="telemetry-label">LATEST RACE</span>
+                        <span class="telemetry-value">{% if circuit.last_year %}{{ circuit.last_year }}{% else %}&mdash;{% endif %}</span>
+                    </div>
+                </div>
+
+                <p class="circuit-links">
+                    {% if circuit.map %}
+                    <a href="https://www.openstreetmap.org/?mlat={{ circuit.map.lat }}&amp;mlon={{ circuit.map.lon }}#map=14/{{ circuit.map.lat }}/{{ circuit.map.lon }}" target="_blank" rel="noopener">Larger map &nearr;</a>
+                    <span class="circuit-coords">{{ circuit.map.lat }}, {{ circuit.map.lon }}</span>
+                    {% endif %}
+                    {% if circuit.wiki_url %}
+                    <a href="{{ circuit.wiki_url }}" target="_blank" rel="noopener">Wikipedia &nearr;</a>
+                    {% endif %}
+                </p>
+            </div>
+        </div>
+    </div>
+
+    {% if circuit.races_held %}
+
+    {% if circuit.lap_record %}
+    <!-- Lap record spotlight -->
+    <section class="record-card">
+        <span class="record-label">Fastest race lap</span>
+        <span class="record-time">{{ circuit.lap_record.time }}</span>
+        <span class="record-meta">
+            {{ circuit.lap_record.driver }} &middot; {{ circuit.lap_record.constructor }} &middot; {{ circuit.lap_record.season }}
+            {% if circuit.lap_record.speed %}&middot; {{ circuit.lap_record.speed }} km/h avg{% endif %}
+        </span>
+    </section>
+    {% endif %}
+
+    <!-- Who wins here -->
+    <div class="board-grid">
+        <section class="board">
+            <h2 class="circuit-heading">Most wins: drivers</h2>
+            <ol class="board-list">
+                {% for d in circuit.driver_board %}
+                <li>
+                    <span class="board-name">{{ d.name }}</span>
+                    <span class="board-count">{{ d.count }}</span>
+                    <progress class="board-bar" max="100" value="{{ d.pct }}">{{ d.count }}</progress>
+                </li>
+                {% endfor %}
+            </ol>
+        </section>
+        <section class="board">
+            <h2 class="circuit-heading">Most wins: teams</h2>
+            <ol class="board-list">
+                {% for t in circuit.team_board %}
+                <li>
+                    <span class="board-name">{{ t.name }}</span>
+                    <span class="board-count">{{ t.count }}</span>
+                    <progress class="board-bar" max="100" value="{{ t.pct }}">{{ t.count }}</progress>
+                </li>
+                {% endfor %}
+            </ol>
+        </section>
+    </div>
+
+    {% if circuit.fastest_laps %}
+    <section>
+        <h2 class="circuit-heading">Fastest laps by year</h2>
+        <div class="table-wrap">
+            <table class="circuit-table">
+                <thead>
+                    <tr><th>Year</th><th>Driver</th><th>Team</th><th>Time</th><th>Pace</th><th>Avg speed</th></tr>
+                </thead>
+                <tbody>
+                    {% for l in circuit.fastest_laps %}
+                    <tr{% if l.time == circuit.lap_record.time and l.season == circuit.lap_record.season %} class="record"{% endif %}>
+                        <td>{{ l.season }}</td>
+                        <td>{{ l.driver }}</td>
+                        <td>{{ l.constructor }}</td>
+                        <td>{{ l.time }}</td>
+                        <td><progress class="pace-bar" max="100" value="{{ l.bar }}">{{ l.time }}</progress></td>
+                        <td>{% if l.speed %}{{ l.speed }} km/h{% endif %}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <p class="circuit-note">Fastest-lap data starts in 2004. Times are from the race itself and don't account for layout changes. A fuller pace bar means a quicker lap.</p>
+    </section>
+    {% endif %}
+
+    <section>
+        <h2 class="circuit-heading">Past winners</h2>
+        <div class="table-wrap">
+            <table class="circuit-table">
+                <thead>
+                    <tr><th>Year</th><th>Race</th><th>Driver</th><th>Team</th></tr>
+                </thead>
+                <tbody>
+                    {% for w in circuit.winners %}
+                    <tr>
+                        <td>{{ w.season }}</td>
+                        <td>{{ w.race_name }}</td>
+                        <td>{{ w.driver }}</td>
+                        <td>{{ w.constructor }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    {% else %}
+    <p class="circuit-note">No Formula 1 race history at this circuit yet.</p>
+    {% endif %}
+
+    {% endif %}
+
+</div>
+{% endblock %}

@@ -3,21 +3,183 @@
 
 {% block title %}Home | F1 Live Tracking{% endblock %}
 
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/home.css' %}">
+{% endblock %}
+
 {% block content %}
+<main class="home-page">
 
-<main>
+    <section class="home-hero">
+        <div class="hero-text">
+            <span class="eyebrow">{{ season }} Formula 1 World Championship</span>
+            <h1>Every lap.<br>Every position.<br><span class="accent">Every moment.</span></h1>
+            <div class="hero-actions">
+                {% if links.live %}<a href="{{ links.live }}" class="hero-btn">Live timing</a>{% endif %}
+                {% if links.schedule %}<a href="{{ links.schedule }}" class="hero-btn hero-btn-ghost">Full schedule</a>{% endif %}
+            </div>
+        </div>
 
-    <h1>Formula 1 Live Tracking</h1>
+        <div class="hero-card">
+            {% if next_race %}
+            <span class="card-label">Next race &middot; Round {{ next_race.round }}</span>
+            <h2 class="hero-race">{{ next_race.name }}</h2>
+            <p class="muted">{{ next_race.circuit_name }} &middot; {{ next_race.locality }}, {{ next_race.country }}</p>
 
-    <p>Upcoming</p>
+            {% if next_race.start_iso %}
+            <div class="countdown" data-countdown data-utc="{{ next_race.start_iso }}" role="timer" aria-label="Time until the race starts">
+                <div class="cd-unit"><span data-unit="d">--</span><small>days</small></div>
+                <div class="cd-unit"><span data-unit="h">--</span><small>hrs</small></div>
+                <div class="cd-unit"><span data-unit="m">--</span><small>min</small></div>
+                <div class="cd-unit"><span data-unit="s">--</span><small>sec</small></div>
+            </div>
+            {% endif %}
 
-    <a href="{% url 'join' %}" class="btn btn-primary home-join-btn">SIGN UP</a>
+            <ol class="session-list">
+                {% for s in next_race.sessions %}
+                <li class="{% if s.name == 'Race' %}is-race{% endif %}">
+                    <span class="session-name">{{ s.name }}</span>
+                    {% if s.iso %}
+                    <time class="local-time" data-utc="{{ s.iso }}" datetime="{{ s.iso }}">{{ s.date|date:"D j M" }}</time>
+                    {% else %}
+                    <time datetime="{{ s.date|date:'Y-m-d' }}">{{ s.date|date:"D j M" }}</time>
+                    {% endif %}
+                </li>
+                {% endfor %}
+            </ol>
+            <p class="tz-note" data-tz-note hidden>Times shown in your time zone.</p>
 
-     <a href="{% url 'login' %}" class="btn btn-primary home-login-btn">SIGN IN</a>
+            <a class="card-link" href="{% url 'circuit_detail' next_race.circuit_id %}">Circuit guide &rarr;</a>
 
+            {% elif season_over %}
+            <span class="card-label">Season complete</span>
+            <h2 class="hero-race">{{ season }} season finished</h2>
+            {% if champion %}
+            <div class="champion">
+                <span class="champion-label">World Champion</span>
+                <strong>{{ champion.Driver.givenName }} {{ champion.Driver.familyName }}</strong>
+                <span class="muted">{% for team in champion.Constructors %}{{ team.name }}{% endfor %} &middot; {{ champion.points }} pts &middot; {{ champion.wins }} wins</span>
+            </div>
+            {% endif %}
+            <p class="muted">All {{ rounds_total }} rounds are done. The next calendar will appear here once it is published.</p>
 
+            {% elif schedule_error %}
+            <span class="card-label">Schedule</span>
+            <p class="muted">The schedule couldn't be loaded right now. Try again in a minute.</p>
+
+            {% else %}
+            <span class="card-label">Schedule</span>
+            <p class="muted">No races are scheduled for {{ season }} yet.</p>
+            {% endif %}
+
+            {% if rounds_total %}
+            <div class="season-progress-wrap">
+                <progress class="season-progress" value="{{ rounds_done }}" max="{{ rounds_total }}"></progress>
+                <span class="muted">{{ rounds_done }} of {{ rounds_total }} races complete</span>
+            </div>
+            {% endif %}
+        </div>
+    </section>
+
+    <div class="home-grid">
+
+        <section class="panel">
+            <header class="panel-head">
+                <h2>Latest result</h2>
+                {% if links.results %}<a href="{{ links.results }}">All results &rarr;</a>{% endif %}
+            </header>
+
+            {% if latest %}
+            <p class="panel-sub">
+                <strong>{{ latest.name }}</strong>
+                <span class="muted">Round {{ latest.round }} &middot; {{ latest.date|date:"j M Y" }}</span>
+            </p>
+            <ol class="podium">
+                {% for p in latest.podium %}
+                <li class="podium-step place-{{ p.position }}">
+                    <span class="podium-pos">{{ p.position }}</span>
+                    <div class="podium-who">
+                        <strong>{{ p.name }}</strong>
+                        <span class="muted">{{ p.team }}</span>
+                    </div>
+                    <span class="podium-time">{{ p.time }}</span>
+                </li>
+                {% endfor %}
+            </ol>
+            {% if latest.fastest_lap %}
+            <p class="fastest">Fastest lap <strong>{{ latest.fastest_lap.time }}</strong> &middot; {{ latest.fastest_lap.name }}</p>
+            {% endif %}
+            {% elif latest_error %}
+            <p class="muted">The latest result couldn't be loaded right now.</p>
+            {% else %}
+            <p class="muted">No races have been run in {{ season }} yet.</p>
+            {% endif %}
+        </section>
+
+        <section class="panel">
+            <header class="panel-head">
+                <h2>Championship</h2>
+                {% if links.standings %}<a href="{{ links.standings }}">Full standings &rarr;</a>{% endif %}
+            </header>
+
+            {% if top_drivers %}
+            <p class="panel-sub">
+                <strong>Drivers</strong>
+                {% if standings_round %}<span class="muted">After round {{ standings_round }}</span>{% endif %}
+            </p>
+            <ol class="mini-table">
+                {% for row in top_drivers %}
+                <li>
+                    <span class="mini-pos">{{ row.positionText }}</span>
+                    <span class="mini-name">{{ row.Driver.givenName }} <strong>{{ row.Driver.familyName }}</strong></span>
+                    <span class="mini-team muted">{% for team in row.Constructors %}{{ team.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</span>
+                    <span class="mini-pts">{{ row.points }}</span>
+                </li>
+                {% endfor %}
+            </ol>
+
+            {% if top_teams %}
+            <p class="panel-sub"><strong>Constructors</strong></p>
+            <ol class="mini-table">
+                {% for row in top_teams %}
+                <li>
+                    <span class="mini-pos">{{ row.positionText }}</span>
+                    <span class="mini-name"><strong>{{ row.Constructor.name }}</strong></span>
+                    <span class="mini-team muted"></span>
+                    <span class="mini-pts">{{ row.points }}</span>
+                </li>
+                {% endfor %}
+            </ol>
+            {% endif %}
+            {% elif standings_error %}
+            <p class="muted">The standings couldn't be loaded right now.</p>
+            {% else %}
+            <p class="muted">No standings for {{ season }} yet.</p>
+            {% endif %}
+        </section>
+
+    </div>
+
+    <section class="home-cta">
+        {% if user.is_authenticated %}
+        <div>
+            <h2>Welcome back, {{ user.get_username }}</h2>
+            <p class="muted">Choose which drivers and teams you want to hear about.</p>
+        </div>
+        {% if links.account %}<a href="{{ links.account }}" class="btn btn-primary home-join-btn">MY ACCOUNT</a>{% endif %}
+        {% else %}
+        <div>
+            <h2>Follow your drivers and teams</h2>
+            <p class="muted">Create a free account to pick your favourites and get notified.</p>
+        </div>
+        <div class="cta-buttons">
+            <a href="{% url 'join' %}" class="btn btn-primary home-join-btn">SIGN UP</a>
+            <a href="{% url 'login' %}" class="btn btn-primary home-login-btn">SIGN IN</a>
+        </div>
+        {% endif %}
+    </section>
 
 </main>
 
-
+<script src="{% static 'js/home.js' %}"></script>
 {% endblock %}
