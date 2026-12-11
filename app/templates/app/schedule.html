@@ -4,41 +4,62 @@
 {% block title %}{{ season }} Schedule{% endblock %}
 
 {% block content %}
-<div class="container">
+<link rel="stylesheet" href="{% static 'css/schedule.css' %}">
+{% now "Y-m-d" as today %}
 
-    <h1>{{ season }} Schedule</h1>
+<div class="container schedule-page">
 
-    <div class="date-strip d-flex overflow-auto">
+    <header class="schedule-header">
+        <p class="schedule-eyebrow">Formula 1</p>
+        <h1>{{ season }} Schedule</h1>
+    </header>
+
+    <div class="date-strip" role="tablist">
         {% for day in days %}
-        <button type="button"
-                class="date-tab {% if day.date == selected %}active{% endif %}"
-                data-day="{{ day.date|date:'Y-m-d' }}">
-            <span class="date-tab-month">{{ day.date|date:"M j" }}</span>
+        {% with iso=day.date|date:'Y-m-d' %}
+        <button type="button" role="tab"
+                class="date-tab{% if day.date == selected %} active{% endif %}{% if iso == today %} is-today{% endif %}"
+                data-day="{{ iso }}">
             <span class="date-tab-weekday">{{ day.date|date:"D" }}</span>
+            <span class="date-tab-day">{{ day.date|date:"j" }}</span>
+            <span class="date-tab-month">{{ day.date|date:"M" }}</span>
         </button>
+        {% endwith %}
         {% endfor %}
     </div>
 
     {% for day in days %}
-    <div class="day-panel {% if day.date != selected %}d-none{% endif %}"
-         data-day="{{ day.date|date:'Y-m-d' }}">
-        <h2 class="mt-3">{{ day.date|date:"l, F j" }}</h2>
+    {% with iso=day.date|date:'Y-m-d' %}
+    <section class="day-panel{% if day.date != selected %} d-none{% endif %}" data-day="{{ iso }}">
+
+        <h2 class="day-heading">
+            {{ day.date|date:"l, F j" }}
+            {% if iso == today %}<span class="today-badge">Today</span>{% endif %}
+        </h2>
 
         {% for s in day.sessions %}
-        <a href="#" class="session-card">
-            <div class="card mb-3">
-                <div class="card-body">
-                    <h5 class="card-title">{{ s.meeting_name }}</h5>
-                    <p class="mb-1"><strong>{{ s.session_name }}</strong></p>
-                    <p class="mb-1">{{ s.circuit }}{% if s.location != s.circuit %}, {{ s.location }}{% endif %}</p>
-                    <p class="mb-0">{{ s.local_time }} local time</p>
+            {% ifchanged s.meeting_name %}
+            <h3 class="meeting-name">{{ s.meeting_name }}</h3>
+            {% endifchanged %}
+
+            <article class="session-row session-{{ s.session_name|slugify }}">
+                <div class="session-time">
+                    {{ s.local_time }}
+                    <small>local time</small>
                 </div>
-            </div>
-        </a>
+                <div class="session-info">
+                    <span class="session-name">{{ s.session_name }}</span>
+                    <span class="session-venue">
+                        {{ s.circuit }}{% if s.location != s.circuit %}, {{ s.location }}{% endif %}
+                    </span>
+                </div>
+            </article>
         {% endfor %}
-    </div>
+
+    </section>
+    {% endwith %}
     {% empty %}
-    <p>No sessions found for {{ season }}.</p>
+    <p class="schedule-empty">No sessions found for {{ season }}.</p>
     {% endfor %}
 
 </div>

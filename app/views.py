@@ -20,12 +20,15 @@ JOLPICA_URL = "https://api.jolpi.ca/ergast/f1/{season}.json"
 HEADERS = {"User-Agent": "my-f1-tracker/0.1 (your-email@example.com)"}
 SEASON = "2026"
 
+
+# Home page
+#
 def home(request):
     return render(home, 'app/home.html')
-   
-def account(request):
-    return render(request, 'app/account.html')
 
+
+# create an account and log user in 
+#
 def join(request):
     if request.method == 'POST':
         join_form = JoinForm(request.POST)
@@ -37,6 +40,8 @@ def join(request):
         join_form = JoinForm()
     return render(request, 'app/join.html', {'join_form': join_form})
 
+# log in with username and password 
+#
 def login(request):
     if request.method == 'POST':
         login_form = LoginForm(request.POST)
@@ -53,6 +58,9 @@ def login(request):
         login_form = LoginForm()
     return render(request, 'app/login.html', {'login_form': login_form})
 
+
+# returns account page, 
+# favorite drivers, notifications, 
 @login_required(login_url='login')
 def account(request):
     prefs, _ = Preferences.objects.get_or_create(user=request.user)
@@ -79,9 +87,9 @@ def account(request):
         'notifications': Notification.objects.filter(user=request.user).order_by('-created')[:10],
     })
     
-def standings(request):
-    return render(standings, 'app/standings.html', {"season": SEASON})
 
+# live race page: if there is currently a live race, display it, otherwise previous sessions
+#
 def live(request):
     session_key = request.GET.get('session_key')
     now = datetime.now(timezone.utc)
@@ -116,9 +124,9 @@ def live(request):
 
     return render(request, 'app/live.html', context)
 
-def drivers(request):
-    return render(drivers, 'app/drivers.html')
 
+# 
+#
 def fetch_schedule(season):
     resp = requests.get(JOLPICA_URL.format(season=season), headers=HEADERS, timeout=10)
     resp.raise_for_status()
@@ -143,7 +151,8 @@ def schedule(request):
     })
 
 
-
+# drivers page
+# drivers, teams, links to driver pages 
 def drivers(request):
     drivers = get_drivers(9839)
     
@@ -161,6 +170,8 @@ def drivers(request):
         'season': SEASON
     })
 
+# single driver page
+# name, team, number, wins 
 def driver_detail(request, driver_number):
     drivers = get_drivers(9839)
 
@@ -176,6 +187,8 @@ def driver_detail(request, driver_number):
         'driver': driver
     })
 
+# results page: race results for a selected season
+# 
 def results(request):
     available_seasons = list(range(int(SEASON), 1949, -1))
     try:
@@ -228,70 +241,75 @@ def results(request):
         'error': error,
     })
 
-    def standings(request):
-        available_seasons = list(range(int(SEASON), 1949, -1))
-        try:
-            selected_season = int(request.GET.get('season', SEASON))
-            if selected_season not in available_seasons:
-                selected_season = int(SEASON)
-        except (TypeError, ValueError):
+
+# standings page: driver and constructor standings for a selected season
+#
+def standings(request):
+    available_seasons = list(range(int(SEASON), 1949, -1))
+    try:
+        selected_season = int(request.GET.get('season', SEASON))
+        if selected_season not in available_seasons:
             selected_season = int(SEASON)
+    except (TypeError, ValueError):
+        selected_season = int(SEASON)
 
-        def get_season_standings():
-            # 1. Drivers Standings
-            d_url = f"https://api.jolpi.ca/ergast/f1/{selected_season}/driverstandings.json?limit=100"
-            d_resp = requests.get(d_url, headers=HEADERS, timeout=10)
-            d_resp.raise_for_status()
-            d_lists = d_resp.json()["MRData"]["StandingsTable"]["StandingsLists"]
-            driver_standings = d_lists[0]["DriverStandings"] if d_lists else []
-            round_num = d_lists[0].get("round") if d_lists else None
+    def get_season_standings():
+        # 1. Drivers Standings
+        d_url = f"https://api.jolpi.ca/ergast/f1/{selected_season}/driverstandings.json?limit=100"
+        d_resp = requests.get(d_url, headers=HEADERS, timeout=10)
+        d_resp.raise_for_status()
+        d_lists = d_resp.json()["MRData"]["StandingsTable"]["StandingsLists"]
+        driver_standings = d_lists[0]["DriverStandings"] if d_lists else []
+        round_num = d_lists[0].get("round") if d_lists else None
 
-            # 2. Constructors Standings (introduced in 1958)
-            c_url = f"https://api.jolpi.ca/ergast/f1/{selected_season}/constructorstandings.json?limit=100"
-            c_resp = requests.get(c_url, headers=HEADERS, timeout=10)
-            c_resp.raise_for_status()
-            c_lists = c_resp.json()["MRData"]["StandingsTable"]["StandingsLists"]
-            constructor_standings = c_lists[0]["ConstructorStandings"] if c_lists else []
+        # 2. Constructors Standings (introduced in 1958)
+        c_url = f"https://api.jolpi.ca/ergast/f1/{selected_season}/constructorstandings.json?limit=100"
+        c_resp = requests.get(c_url, headers=HEADERS, timeout=10)
+        c_resp.raise_for_status()
+        c_lists = c_resp.json()["MRData"]["StandingsTable"]["StandingsLists"]
+        constructor_standings = c_lists[0]["ConstructorStandings"] if c_lists else []
 
-            # Calculate gap to leader for both tables
-            if driver_standings:
-                leader_pts = float(driver_standings[0]["points"])
-                for item in driver_standings:
-                    diff = leader_pts - float(item["points"])
-                    item["gap"] = "LEADER" if diff == 0 else f"-{diff:g}"
+        # Calculate gap to leader for both tables
+        if driver_standings:
+            leader_pts = float(driver_standings[0]["points"])
+            for item in driver_standings:
+                diff = leader_pts - float(item["points"])
+                item["gap"] = "LEADER" if diff == 0 else f"-{diff:g}"
 
-            if constructor_standings:
-                c_leader_pts = float(constructor_standings[0]["points"])
-                for item in constructor_standings:
-                    diff = c_leader_pts - float(item["points"])
-                    item["gap"] = "LEADER" if diff == 0 else f"-{diff:g}"
+        if constructor_standings:
+            c_leader_pts = float(constructor_standings[0]["points"])
+            for item in constructor_standings:
+                diff = c_leader_pts - float(item["points"])
+                item["gap"] = "LEADER" if diff == 0 else f"-{diff:g}"
 
-            return {
-                "drivers": driver_standings,
-                "constructors": constructor_standings,
-                "round": round_num,
-            }
+        return {
+            "drivers": driver_standings,
+            "constructors": constructor_standings,
+            "round": round_num,
+        }
 
-        error = None
-        data = {"drivers": [], "constructors": [], "round": None}
-        try:
-            data = cache.get_or_set(
-                f"jolpica_standings_{selected_season}_v1",
-                get_season_standings,
-                timeout=60 * 30,
-            )
-        except Exception as e:
-            error = str(e)
+    error = None
+    data = {"drivers": [], "constructors": [], "round": None}
+    try:
+        data = cache.get_or_set(
+            f"jolpica_standings_{selected_season}_v1",
+            get_season_standings,
+            timeout=60 * 30,
+        )
+    except Exception as e:
+        error = str(e)
 
-        return render(request, 'app/standings.html', {
-            'driver_standings': data["drivers"],
-            'constructor_standings': data["constructors"],
-            'round': data["round"],
-            'season': selected_season,
-            'available_seasons': available_seasons,
-            'error': error,
-        })
+    return render(request, 'app/standings.html', {
+        'driver_standings': data["drivers"],
+        'constructor_standings': data["constructors"],
+        'round': data["round"],
+        'season': selected_season,
+        'available_seasons': available_seasons,
+        'error': error,
+    })
 
+# helper function for driver and team choices on the account page 
+#
 def get_choices():
     try:
         url = 'https://api.openf1.org/v1/drivers?session_key=latest'

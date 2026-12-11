@@ -1,0 +1,159 @@
+.schedule-page {
+    --accent: #e10600;
+    --line: rgba(127, 127, 127, 0.28);
+    --soft: rgba(127, 127, 127, 0.08);
+    --muted: rgba(127, 127, 127, 0.95);
+    max-width: 860px;
+    margin-inline: auto;
+    padding-block: 2rem 4rem;
+}
+
+/* header */
+.schedule-eyebrow {
+    margin: 0;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent);
+}
+.schedule-header h1 {
+    margin: 0.2rem 0 1.5rem;
+    font-weight: 800;
+}
+
+/* date strip */
+.date-strip {
+    display: flex;
+    gap: 0.5rem;
+    overflow-x: auto;
+    padding-bottom: 0.6rem;
+    scroll-snap-type: x proximity;
+}
+.date-tab {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 3.8rem;
+    padding: 0.5rem 0.6rem;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: transparent;
+    color: inherit;
+    line-height: 1.15;
+    cursor: pointer;
+    scroll-snap-align: center;
+    transition: background 0.15s, border-color 0.15s;
+}
+.date-tab:hover {
+    border-color: var(--accent);
+}
+.date-tab-weekday,
+.date-tab-month {
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+.date-tab-day {
+    font-size: 1.35rem;
+    font-weight: 700;
+}
+.date-tab.is-today {
+    box-shadow: inset 0 -3px 0 var(--accent);
+}
+.date-tab.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+}
+.date-tab.active .date-tab-weekday,
+.date-tab.active .date-tab-month {
+    color: rgba(255, 255, 255, 0.85);
+}
+
+/* day panel */
+.day-panel.d-none {
+    display: none;
+}
+.day-heading {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin: 1.8rem 0 0.4rem;
+    font-size: 1.4rem;
+    font-weight: 700;
+}
+.today-badge {
+    padding: 0.15rem 0.55rem;
+    border-radius: 999px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+.meeting-name {
+    margin: 1.2rem 0 0.6rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+/* session rows */
+.session-row {
+    display: grid;
+    grid-template-columns: 6.5rem 1fr;
+    gap: 1rem;
+    align-items: center;
+    margin-bottom: 0.6rem;
+    padding: 0.9rem 1.1rem;
+    border-left: 4px solid var(--line);
+    border-radius: 10px;
+    background: var(--soft);
+}
+.session-time {
+    font-size: 1.2rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+.session-time small {
+    display: block;
+    font-size: 0.65rem;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+.session-name {
+    display: block;
+    font-weight: 700;
+}
+.session-venue {
+    display: block;
+    font-size: 0.88rem;
+    color: var(--muted);
+}
+
+/* colour by session type */
+.session-race                { border-left-color: var(--accent); }
+.session-qualifying,
+.session-sprint-qualifying   { border-left-color: #f5a623; }
+.session-sprint              { border-left-color: #1e90ff; }
+
+.schedule-empty {
+    margin-top: 2rem;
+    color: var(--muted);
+}
+
+@media (max-width: 480px) {
+    .session-row {
+        grid-template-columns: 5rem 1fr;
+        gap: 0.7rem;
+        padding: 0.8rem;
+    }
+}

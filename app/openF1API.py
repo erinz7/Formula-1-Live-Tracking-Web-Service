@@ -1,54 +1,52 @@
-from urllib.request import urlopen
-from datetime import datetime, timezone, timedelta
-import json
+"""Client for the OpenF1 API: drivers, sessions, live positions and race weekends."""
+from datetime import datetime, timedelta, timezone
+
 import requests
 
 BASE_URL = 'https://api.openf1.org/v1'
+TIMEOUT = 10  # seconds
 
 
-def get_api_data(endpoint):
-    url = f'{BASE_URL}/{endpoint}'
+def get_api_data(endpoint, **params):
+    resp = requests.get(f'{BASE_URL}/{endpoint}', params=params or None, timeout=TIMEOUT)
+    resp.raise_for_status()
+    return resp.json()
 
-    response = urlopen(url)
-    data = json.loads(response.read().decode('utf-8'))
 
-    return data
+# ---------- Drivers and results ----------
 
 def get_drivers(session_key):
-    drivers = get_api_data(f'drivers?session_key={session_key}')
+    drivers = get_api_data('drivers', session_key=session_key)
     for driver in drivers:
         driver['full_name'] = driver['full_name'].title()
     return drivers
 
 
 def get_championship_standings(session_key):
-    return get_api_data(f'championship_drivers?session_key={session_key}')
+    return get_api_data('championship_drivers', session_key=session_key)
 
 
 def get_race_results(session_key):
-    return get_api_data(f'session_result?session_key={session_key}')
+    return get_api_data('session_result', session_key=session_key)
+
 
 def fetch_circuit_images(season):
-    resp = requests.get(
-        f"https://api.openf1.org/v1/meetings?year={season}",
-        timeout=10
-    )
-    resp.raise_for_status()
-    meetings = resp.json()
-    circuit_images = {}
-    for meeting in meetings:
-        circuit_images[meeting["meeting_name"]] = meeting["circuit_image"]
-    return circuit_images
+    """Map of meeting name -> track layout image URL for a season."""
+    return {m['meeting_name']: m.get('circuit_image') for m in get_meetings(season)}
 
 
 # ---------- Sessions / Live ----------
 
+def get_meetings(year):
+    return get_api_data('meetings', year=year)
+
+
 def get_sessions(year):
-    return get_api_data(f'sessions?year={year}')
+    return get_api_data('sessions', year=year)
 
 
 def get_session(session_key):
-    sessions = get_api_data(f'sessions?session_key={session_key}')
+    sessions = get_api_data('sessions', session_key=session_key)
     return sessions[0] if sessions else None
 
 
@@ -84,7 +82,7 @@ def find_last_session(sessions):
 
 
 def get_live_standings(session_key):
-    positions = get_api_data(f'position?session_key={session_key}')
+    positions = get_api_data('position', session_key=session_key)
     drivers = {d['driver_number']: d for d in get_drivers(session_key)}
 
     # position updates arrive over time; keep each driver's most recent one
@@ -106,12 +104,7 @@ def get_live_standings(session_key):
 
 # ---------- Schedule ----------
 
-def get_meetings(year):
-    return get_api_data(f'meetings?year={year}')
-
-
 def _parse_offset(offset):
-    # OpenF1 gives offsets like "04:00:00" or "-08:00:00"
     sign = -1 if offset.startswith('-') else 1
     hours, minutes, seconds = offset.lstrip('+-').split(':')
     return sign * timedelta(hours=int(hours), minutes=int(minutes), seconds=int(seconds))
@@ -148,6 +141,7 @@ def get_schedule_by_day(year):
 # ---------- Race weekends (Live page) ----------
 
 def get_race_weekends(year):
+    """Race weekends for a year in calendar order, each with its sessions."""
     meetings = {m['meeting_key']: m for m in get_meetings(year)}
     weekends = {}
 
@@ -172,7 +166,6 @@ def get_race_weekends(year):
             'session_name': s['session_name'],
             'start': start,
             'end': end,
-            # naive datetime in track-local time, so templates show it as-is
             'local_start': (start + offset).replace(tzinfo=None),
         })
 
@@ -194,5 +187,5 @@ def split_weekends(weekends):
     now = datetime.now(timezone.utc)
     current = next((w for w in weekends if w['start'] <= now <= w['end']), None)
     upcoming = [w for w in weekends if w['start'] > now]
-    previous = [w for w in weekends if w['end'] < now][::-1]  # most recent first
+    previous = [w for w in weekends if w['end'] < now][::-1]
     return current, upcoming, previous
