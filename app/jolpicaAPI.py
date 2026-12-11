@@ -242,13 +242,18 @@ def get_driver_career(driver_id, ongoing_season=None):
     """Career totals plus season-by-season standings for one driver (None if unknown).
 
     ongoing_season: a season that isn't finished yet. Leading its standings doesn't
-    count as a title. Makes 8 requests, so cache the result.
+    count as a title. Makes about 8 requests plus one per season raced, so cache the result.
     """
     base = f"drivers/{driver_id}"
     drivers = _get(base)["DriverTable"]["Drivers"]
     if not drivers:
         return None
-    standings = _get(f"{base}/driverstandings", limit=PAGE_SIZE)["StandingsTable"]["StandingsLists"]
+    # Jolpica rejects a driver's standings across all seasons, so fetch them one season at a time
+    seasons_raced = _get(f"{base}/seasons", limit=PAGE_SIZE)["SeasonTable"]["Seasons"]
+    standings = []
+    for item in seasons_raced:
+        data = _get(f"{item['season']}/{base}/driverstandings", limit=PAGE_SIZE)
+        standings.extend(data["StandingsTable"]["StandingsLists"])
     counts = {
         "wins": _total(f"{base}/results/1"),
         "second": _total(f"{base}/results/2"),

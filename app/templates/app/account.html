@@ -1,29 +1,96 @@
 {% extends 'base.html' %}
+{% load static %}
 
-{% block title %}Account{% endblock %}
+{% block title %}Account | F1 Live Tracking{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/account.css' %}">
+{% endblock %}
 
 {% block content %}
-<div class="container py-4">
-    <h1>Welcome, {{ user.username }}</h1>
+<main class="container account-page" data-bs-theme="dark">
 
-    <h3>Notifications</h3>
-    <ul>
-        {% for n in notifications %}
-            <li>{{ n.message }} <small>({{ n.created|date:"M j" }})</small></li>
-        {% empty %}
-            <li>No notifications yet.</li>
-        {% endfor %}
-    </ul>
+    <header class="account-hero">
+        <div class="avatar" aria-hidden="true">{{ user.username|slice:":1"|upper }}</div>
+        <div class="who">
+            <span class="eyebrow">Your account</span>
+            <h1>{{ user.username }}</h1>
+            <p class="muted">
+                {% if user.email %}{{ user.email }} &middot; {% endif %}Member since {{ user.date_joined|date:"F Y" }}
+            </p>
+        </div>
+        {% if loaded %}
+        <ul class="hero-stats">
+            <li><strong>{{ form.favorite_drivers.value|length }}</strong><span>Drivers followed</span></li>
+            <li><strong>{{ form.favorite_teams.value|length }}</strong><span>Teams followed</span></li>
+        </ul>
+        {% endif %}
+    </header>
 
-    <h3>Your favorites</h3>
-    {% if loaded %}
-        <form method="post">
-            {% csrf_token %}
-            {{ form.as_p }}
-            <input type="submit" class="btn btn-primary form-login-btn" value="Save" />
-        </form>
-    {% else %}
-        <p>Couldn't load drivers right now. Please try again later.</p>
-    {% endif %}
-</div>
+    <div class="account-grid">
+
+        <section class="panel">
+            <header class="panel-head">
+                <h2>Notifications</h2>
+                {% if notifications %}<span class="count">{{ notifications|length }}</span>{% endif %}
+            </header>
+            <ul class="feed">
+                {% for n in notifications %}
+                <li>
+                    <span class="feed-dot"></span>
+                    <div>
+                        <p>{{ n.message }}</p>
+                        <small class="muted">{{ n.created|timesince }} ago</small>
+                    </div>
+                </li>
+                {% empty %}
+                <li class="feed-empty">
+                    <p>No notifications yet.</p>
+                    <small class="muted">Follow some drivers and teams and we'll let you know when something happens.</small>
+                </li>
+                {% endfor %}
+            </ul>
+        </section>
+
+        <section class="panel">
+            <header class="panel-head">
+                <h2>Your favorites</h2>
+            </header>
+
+            {% if loaded %}
+            <form method="post" class="prefs-form">
+                {% csrf_token %}
+
+                {% if form.non_field_errors %}
+                <div class="form-errors">{{ form.non_field_errors }}</div>
+                {% endif %}
+
+                {% for field in form %}
+                    {% if field.widget_type == 'checkbox' %}
+                    <label class="switch-row" for="{{ field.id_for_label }}">
+                        <span class="switch-text">
+                            <strong>{{ field.label }}</strong>
+                            {% if field.help_text %}<small class="muted">{{ field.help_text }}</small>{% endif %}
+                        </span>
+                        {{ field }}
+                    </label>
+                    {% else %}
+                    <fieldset class="pref-field">
+                        <legend>{{ field.label }}</legend>
+                        {% if field.help_text %}<p class="muted help">{{ field.help_text }}</p>{% endif %}
+                        <div class="chips">{{ field }}</div>
+                    </fieldset>
+                    {% endif %}
+                    {% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+                {% endfor %}
+
+                <input type="submit" class="btn btn-primary form-login-btn save-btn" value="SAVE">
+            </form>
+            {% else %}
+            <p class="load-error">Couldn't load drivers right now. Please try again later.</p>
+            {% endif %}
+        </section>
+
+    </div>
+</main>
 {% endblock %}

@@ -13,4 +13,6 @@ urlpatterns = [
     path('drivers/<int:driver_number>/', views.driver_detail, name='driver_detail'),
     path('account/', views.account, name='account'),
     path('circuits/<slug:circuit_id>/', views.circuit_detail, name='circuit_detail'),
+    path('live/replay/<int:session_key>/', views.replay_data, name='replay_data'),
+    path('live/replay/<int:session_key>/map/<int:driver_number>/', views.replay_map, name='replay_map'),
 ]

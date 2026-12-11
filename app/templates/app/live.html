@@ -1,9 +1,15 @@
 {% extends 'base.html' %}
+{% load static %}
 
 {% block title %}Live | F1 Live Tracking{% endblock %}
 
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/live.css' %}">
+<link rel="stylesheet" href="{% static 'css/replay.css' %}">
+{% endblock %}
+
 {% block content %}
-<main class="container" data-bs-theme="dark">
+<main class="container live-page" data-bs-theme="dark">
 
     {% if error %}
         <div class="alert alert-danger mt-3">Couldn't load data: {{ error }}</div>
@@ -11,59 +17,135 @@
 
     {% if session %}
 
-        <a href="{% url 'live' %}" class="d-inline-block mt-3">&larr; All races</a>
-        <h1>{{ session.country_name }} – {{ session.session_name }}</h1>
-        <p>{{ session.circuit_short_name }}</p>
+        <a href="{% url 'live' %}" class="back-link">&larr; All races</a>
 
-        <table class="table">
-            <thead>
-                <tr><th>Pos</th><th>No.</th><th>Driver</th><th>Team</th></tr>
-            </thead>
-            <tbody>
-                {% for row in standings %}
-                <tr>
-                    <td>{{ row.position }}</td>
-                    <td>{{ row.driver_number }}</td>
-                    <td>{{ row.name }}</td>
-                    <td>{{ row.team }}</td>
-                </tr>
-                {% empty %}
-                <tr><td colspan="4">No position data yet.</td></tr>
-                {% endfor %}
-            </tbody>
-        </table>
+        <header class="session-hero">
+            <span class="eyebrow">{{ session.circuit_short_name }}</span>
+            <h1>{{ session.country_name }} <span class="accent">{{ session.session_name }}</span></h1>
+        </header>
+
+        {% if session.session_key %}
+        <section class="replay" id="replay" data-url="{% url 'replay_data' session.session_key %}" data-map-url="{% url 'replay_map' session.session_key 0 %}">
+            <p class="replay-status" data-status>Loading timing data&hellip; the first time a session is opened this can take up to 30 seconds.</p>
+
+            <div data-player hidden>
+                <div class="replay-controls">
+                    <button type="button" class="replay-btn is-primary" data-play>Play</button>
+                    <button type="button" class="replay-btn" data-restart>Restart</button>
+                    <div class="replay-speeds" data-speeds role="group" aria-label="Playback speed"></div>
+                    <div class="replay-clock">
+                        <span data-lap></span>
+                        <span data-clock>0:00:00</span>
+                    </div>
+                    <input type="range" class="replay-scrub" data-scrub min="0" max="1" step="1" value="0" aria-label="Replay position">
+                </div>
+
+                <div class="replay-body">
+                    <div class="replay-main">
+                        <table class="tower">
+                            <thead>
+                                <tr>
+                                    <th>Pos</th>
+                                    <th>Driver</th>
+                                    <th>Tyre</th>
+                                    <th class="num hide-gap">Gap</th>
+                                    <th class="num hide-gap c-int">Interval</th>
+                                    <th class="num">Last lap</th>
+                                </tr>
+                            </thead>
+                            <tbody data-rows></tbody>
+                        </table>
+                    </div>
+
+                    <aside class="replay-side">
+                        <section class="side-card">
+                            <header>
+                                <h3>Track map</h3>
+                                <span class="side-note" data-map-note></span>
+                            </header>
+                            <svg class="track-map" data-map viewBox="0 0 100 70" role="img" aria-label="Car positions on the circuit"></svg>
+                        </section>
+
+                        <section class="side-card">
+                            <header>
+                                <h3>Race control</h3>
+                                <span class="track-status" data-track-status>&mdash;</span>
+                            </header>
+                            <ol class="feed" data-feed></ol>
+                        </section>
+                    </aside>
+                </div>
+            </div>
+            <noscript><p class="replay-status">The replay needs JavaScript.</p></noscript>
+        </section>
+        <script src="{% static 'js/replay.js' %}"></script>
+        {% endif %}
+
+        <details class="classification">
+            <summary>Classification</summary>
+            <table class="table">
+                <thead>
+                    <tr><th>Pos</th><th>No.</th><th>Driver</th><th>Team</th></tr>
+                </thead>
+                <tbody>
+                    {% for row in standings %}
+                    <tr>
+                        <td>{{ row.position }}</td>
+                        <td>{{ row.driver_number }}</td>
+                        <td>{{ row.name }}</td>
+                        <td>{{ row.team }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="4">No position data yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </details>
 
     {% else %}
 
-        <h1>Live Tracking</h1>
+        <header class="page-hero">
+            <span class="eyebrow">Live timing</span>
+            <h1>Follow it live. <span class="accent">Replay any session.</span></h1>
+            <p class="muted">Pick a race weekend and open any session that has started to watch the timing tower play back.</p>
+        </header>
 
         {% if live_session %}
-            <a href="{% url 'live' %}?session_key={{ live_session.session_key }}"
-               class="btn btn-danger mb-3">
-                LIVE NOW: {{ live_session.session_name }}
-            </a>
+        <a href="{% url 'live' %}?session_key={{ live_session.session_key }}" class="live-banner">
+            <span class="pulse"></span>
+            <span><strong>Live now</strong> &middot; {{ live_session.session_name }}</span>
+            <span class="live-banner-go">Watch live &rarr;</span>
+        </a>
         {% endif %}
 
-        <h2 class="mt-4">Current</h2>
         {% if current %}
+        <section class="weekend-section">
+            <h2 class="section-title">This weekend</h2>
             {% include 'app/race_weekend.html' with weekend=current open=True %}
-        {% else %}
-            <p>No race weekend in progress.</p>
+        </section>
         {% endif %}
 
-        <h2 class="mt-4">Upcoming</h2>
-        {% for w in upcoming %}
-            {% include 'app/race_weekend.html' with weekend=w %}
-        {% empty %}
-            <p>No upcoming races this season.</p>
-        {% endfor %}
+        <section class="weekend-section">
+            <h2 class="section-title">Previous races <span class="count">{{ previous|length }}</span></h2>
+            <div class="weekend-grid">
+                {% for w in previous %}
+                    {% include 'app/race_weekend.html' with weekend=w open=forloop.first %}
+                {% empty %}
+                    <p class="muted">No previous races yet.</p>
+                {% endfor %}
+            </div>
+        </section>
 
-        <h2 class="mt-4">Previous</h2>
-        {% for w in previous %}
-            {% include 'app/race_weekend.html' with weekend=w %}
-        {% empty %}
-            <p>No previous races yet.</p>
-        {% endfor %}
+        <section class="weekend-section">
+            <h2 class="section-title">Upcoming <span class="count">{{ upcoming|length }}</span></h2>
+            <div class="weekend-grid">
+                {% for w in upcoming %}
+                    {% include 'app/race_weekend.html' with weekend=w %}
+                {% empty %}
+                    <p class="muted">No upcoming races this season.</p>
+                {% endfor %}
+            </div>
+        </section>
 
     {% endif %}
 

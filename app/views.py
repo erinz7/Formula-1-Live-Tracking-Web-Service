@@ -28,6 +28,10 @@ import logging
 from django.urls import NoReverseMatch, reverse
 from .jolpicaAPI import annotate_weekends, get_latest_race, get_season_races, get_season_standings, get_season_results, get_season_standings
 
+import time
+from datetime import datetime, timezone
+from django.http import JsonResponse
+
 logger = logging.getLogger(__name__)
 log = logging.getLogger(__name__)
 
@@ -37,6 +41,9 @@ FIRST_SEASON = 1950
 DRIVERS_SESSION_KEY = 9839  # OpenF1 session the driver list is read from
 OPENF1_DRIVERS_URL = "https://api.openf1.org/v1/drivers?session_key=latest"
 HOME_SEASON = "2026"
+OPENF1_URL = "https://api.openf1.org/v1"
+TIMEOUT = 90  # a whole race of interval data is a big download
+RACE_SESSIONS = ("Race", "Sprint")
 
 HOUR = 60 * 60
 DAY = 24 * HOUR
@@ -319,14 +326,15 @@ def driver_detail(request, driver_number):
 # helper function for driver and team choices on the account page 
 #
 def get_choices():
+    """(driver, team) choices for the preferences form, from the latest OpenF1 session."""
     try:
-        url = 'https://api.openf1.org/v1/drivers?session_key=latest'
-        with urlopen(url, timeout=10) as response:
-            data = json.load(response)
+        resp = requests.get("https://api.openf1.org/v1/drivers?session_key=latest", timeout=10)
+        resp.raise_for_status()
+        data = resp.json()
         drivers = [(str(d['driver_number']), d['full_name']) for d in data]
         teams = sorted({d['team_name'] for d in data if d['team_name']})
         return drivers, [(t, t) for t in teams]
-    except (OSError, ValueError, KeyError, TypeError):
+    except (requests.RequestException, ValueError, KeyError, TypeError):
         return [], []
 
 def _selected_season(request):
@@ -398,3 +406,282 @@ def standings(request):
         'available_seasons': available_seasons,
         'error': error,
     })
+
+def _fetch(endpoint, **params):
+    """GET one OpenF1 endpoint as a list of rows. Retries when rate limited."""
+    for attempt in range(3):
+        resp = requests.get(f"{OPENF1_URL}/{endpoint}", params=params, timeout=TIMEOUT)
+        if resp.status_code == 404:
+            return []  # OpenF1 answers 404 when a query matches nothing
+        if resp.status_code != 429 or attempt == 2:
+            break
+        time.sleep(2 * (attempt + 1))
+    resp.raise_for_status()
+    data = resp.json()
+    return data if isinstance(data, list) else []
+
+
+def _when(value):
+    """Parse an OpenF1 timestamp into an aware datetime, or None."""
+    if not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(value)
+    except ValueError:
+        return None
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+
+
+def _gap(value):
+    """A gap as seconds (float), text such as '+1 LAP', or None."""
+    if isinstance(value, (int, float)):
+        return round(float(value), 3)
+    if isinstance(value, str) and value.strip():
+        try:
+            return round(float(value), 3)
+        except ValueError:
+            return value.strip()
+    return None
+
+
+def _by_driver(rows):
+    grouped = {}
+    for row in rows:
+        grouped.setdefault(str(row.get("driver_number")), []).append(row)
+    return grouped
+
+
+def _color(value):
+    value = (value or "").strip().lstrip("#")
+    return value if len(value) == 6 else "888888"
+
+
+def _track_status(events):
+    """Track state over time as [[seconds, code]], code one of green/yellow/red/sc/vsc/chequered."""
+    timeline = []
+    current = None
+    for offset, category, flag, scope, message in events:
+        category, flag, scope, message = (x.upper() for x in (category, flag, scope, message))
+        code = None
+        if category == "SAFETYCAR":
+            if "DEPLOYED" in message:
+                code = "vsc" if "VIRTUAL" in message else "sc"
+        elif category == "FLAG":
+            if flag == "CHEQUERED":
+                code = "chequered"
+            elif scope == "TRACK":  # sector flags don't change the whole track
+                code = {"GREEN": "green", "CLEAR": "green", "YELLOW": "yellow",
+                        "DOUBLE YELLOW": "yellow", "RED": "red"}.get(flag)
+        if code and code != current:
+            timeline.append([offset, code])
+            current = code
+    return timeline
+
+
+def build_replay(session, drivers, positions, intervals, laps, stints, race_control=(), now=None):
+    """Shrink raw OpenF1 rows into the arrays the replay page plays back.
+
+    Every time is a number of seconds since the session started. Rows are only
+    kept when something changed, so the payload stays small.
+    """
+    now = now or datetime.now(timezone.utc)
+    t0 = _when(session.get("date_start"))
+    if t0 is None:
+        stamps = [_when(r.get("date")) for r in positions]
+        stamps = [s for s in stamps if s]
+        if not stamps:
+            return None
+        t0 = min(stamps)
+    t1 = _when(session.get("date_end"))
+
+    def off(dt):
+        return round((dt - t0).total_seconds(), 1)
+
+    seen = []  # every offset used, to size the timeline
+
+    pos = {}
+    for number, rows in _by_driver(positions).items():
+        items = sorted(((_when(r.get("date")), r.get("position")) for r in rows if r.get("position") is not None),
+                       key=lambda x: x[0] or t0)
+        out, last = [], None
+        for when, place in items:
+            if when is None or place == last:
+                continue
+            out.append([off(when), int(place)])
+            last = place
+        if out:
+            pos[number] = out
+            seen.append(out[-1][0])
+
+    gaps = {}
+    for number, rows in _by_driver(intervals).items():
+        items = sorted(((_when(r.get("date")), _gap(r.get("gap_to_leader")), _gap(r.get("interval"))) for r in rows),
+                       key=lambda x: x[0] or t0)
+        out, last = [], None
+        for when, to_leader, interval in items:
+            if when is None or (to_leader, interval) == last:
+                continue
+            out.append([off(when), to_leader, interval])
+            last = (to_leader, interval)
+        if out:
+            gaps[number] = out
+            seen.append(out[-1][0])
+
+    lap_rows = {}
+    total_laps = 0
+    first_lap_starts = []
+    for number, rows in _by_driver(laps).items():
+        out = []
+        for r in sorted(rows, key=lambda r: r.get("lap_number") or 0):
+            start = _when(r.get("date_start"))
+            if start is None or r.get("lap_number") is None:
+                continue
+            duration = r.get("lap_duration")
+            out.append([int(r["lap_number"]), off(start),
+                        round(float(duration), 3) if isinstance(duration, (int, float)) else None])
+            total_laps = max(total_laps, int(r["lap_number"]))
+            if int(r["lap_number"]) == 1:
+                first_lap_starts.append(off(start))
+        if out:
+            lap_rows[number] = out
+            seen.append(out[-1][1])
+
+    stint_rows = {}
+    for number, rows in _by_driver(stints).items():
+        out = [[r.get("lap_start"), r.get("lap_end"), (r.get("compound") or "").upper() or None]
+               for r in sorted(rows, key=lambda r: r.get("stint_number") or 0)]
+        if out:
+            stint_rows[number] = out
+
+    control = []
+    events = []
+    for r in sorted(race_control, key=lambda r: _when(r.get("date")) or t0):
+        when = _when(r.get("date"))
+        if when is None:
+            continue
+        offset = off(when)
+        control.append([offset, r.get("category") or "", (r.get("flag") or "").upper(),
+                        r.get("message") or "", r.get("lap_number")])
+        events.append((offset, r.get("category") or "", r.get("flag") or "", r.get("scope") or "",
+                       r.get("message") or ""))
+        seen.append(offset)
+
+    people = []
+    for d in sorted(drivers, key=lambda d: d.get("driver_number") or 0):
+        number = str(d.get("driver_number"))
+        if number in pos or number in lap_rows:
+            people.append({
+                "n": number,
+                "code": d.get("name_acronym") or number,
+                "name": d.get("full_name") or d.get("last_name") or number,
+                "team": d.get("team_name") or "",
+                "color": _color(d.get("team_colour")),
+            })
+
+    is_race = session.get("session_name") in RACE_SESSIONS
+    duration = max([off(t1) if t1 else 0] + seen)
+    return {
+        "session": {
+            "name": session.get("session_name") or "",
+            "country": session.get("country_name") or "",
+            "circuit": session.get("circuit_short_name") or "",
+        },
+        "finished": bool(t1 and t1 <= now),
+        "is_race": is_race,
+        "has_gaps": bool(gaps),
+        "duration": int(duration) + 1,
+        "start_at": max(0, int(min(first_lap_starts) - 3)) if (is_race and first_lap_starts) else 0,
+        "total_laps": total_laps if is_race and total_laps else None,
+        "drivers": people,
+        "pos": pos,
+        "gaps": gaps,
+        "laps": lap_rows,
+        "stints": stint_rows,
+        "control": control,
+        "status": _track_status(events),
+    }
+
+
+def get_replay(session_key):
+    """Download one session from OpenF1 and build its replay data (None if it has no timing)."""
+    sessions = _fetch("sessions", session_key=session_key)
+    if not sessions:
+        return None
+    return build_replay(
+        sessions[0],
+        _fetch("drivers", session_key=session_key),
+        _fetch("position", session_key=session_key),
+        _fetch("intervals", session_key=session_key),
+        _fetch("laps", session_key=session_key),
+        _fetch("stints", session_key=session_key),
+        _fetch("race_control", session_key=session_key),
+    )
+
+
+def replay_data(request, session_key):
+    """JSON timing data for replaying a session. Finished sessions are cached for a week."""
+    key = f"replay_{session_key}_v2"
+    data = cache.get(key)
+    if data is None:
+        try:
+            data = get_replay(session_key)
+        except requests.RequestException:
+            log.exception("Could not load replay data for session %s", session_key)
+            return JsonResponse({"error": "Couldn't load timing data right now."}, status=502)
+        if data is None:
+            return JsonResponse({"drivers": [], "message": "No timing data for this session yet."})
+        cache.set(key, data, 7 * 24 * 3600 if data["finished"] else 60)
+    return JsonResponse(data)
+
+
+def build_driver_path(session, rows, step=1.0):
+    """One driver's track positions, thinned to about one point per `step` seconds.
+
+    Returns {"t": [seconds since session start], "x": [...], "y": [...]}.
+    """
+    items = [(_when(r.get("date")), r.get("x"), r.get("y"), r.get("z")) for r in rows]
+    # the feed sends zeros when it has no fix on the car
+    items = [i for i in items if i[0] is not None and i[1] is not None and i[2] is not None
+             and not (i[1] == 0 and i[2] == 0 and not i[3])]
+    items.sort(key=lambda i: i[0])
+    t0 = _when(session.get("date_start")) or (items[0][0] if items else None)
+    path = {"t": [], "x": [], "y": []}
+    last = None
+    for when, x, y, z in items:
+        offset = (when - t0).total_seconds()
+        if last is not None and offset - last < step:
+            continue
+        path["t"].append(round(offset, 1))
+        path["x"].append(int(x))
+        path["y"].append(int(y))
+        last = offset
+    return path
+
+
+def _session(session_key):
+    """The OpenF1 session row (cached), or None."""
+    return cache.get_or_set(
+        f"replay_session_{session_key}",
+        lambda: (_fetch("sessions", session_key=session_key) or [None])[0],
+        timeout=6 * 3600,
+    )
+
+
+def replay_map(request, session_key, driver_number):
+    """JSON track positions for one driver, for the replay's track map."""
+    key = f"replay_map_{session_key}_{driver_number}_v1"
+    path = cache.get(key)
+    if path is None:
+        try:
+            session = _session(session_key)
+            if session is None:
+                return JsonResponse({"t": [], "x": [], "y": []})
+            rows = _fetch("location", session_key=session_key, driver_number=driver_number)
+            path = build_driver_path(session, rows)
+        except requests.RequestException:
+            log.exception("Could not load track data for session %s driver %s", session_key, driver_number)
+            return JsonResponse({"error": "Couldn't load track data right now."}, status=502)
+        end = _when(session.get("date_end"))
+        finished = bool(end and end <= datetime.now(timezone.utc))
+        cache.set(key, path, 7 * 24 * 3600 if finished else 60)
+    return JsonResponse(path)

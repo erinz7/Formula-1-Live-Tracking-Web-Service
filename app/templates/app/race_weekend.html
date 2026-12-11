@@ -1,19 +1,36 @@
-<details class="card mb-2" {% if open %}open{% endif %}>
-    <summary class="card-header">
-        Round {{ weekend.round }} · <strong>{{ weekend.name }}</strong>
-        · {{ weekend.first_day|date:"d" }} – {{ weekend.last_day|date:"d M" }}
-        <span class="text-secondary">· {{ weekend.circuit }}</span>
+<details class="weekend{% if open %} is-open{% endif %}"{% if open %} open{% endif %}>
+    <summary>
+        <span class="round">R{{ weekend.round }}</span>
+        <span class="weekend-title">
+            <strong>{{ weekend.name }}</strong>
+            <small>{{ weekend.circuit }}{% if weekend.location and weekend.location != weekend.circuit %} &middot; {{ weekend.location }}{% endif %}</small>
+        </span>
+        <span class="weekend-dates">
+            {% if weekend.first_day.month == weekend.last_day.month %}
+                {{ weekend.first_day|date:"j" }}&ndash;{{ weekend.last_day|date:"j M" }}
+            {% else %}
+                {{ weekend.first_day|date:"j M" }} &ndash; {{ weekend.last_day|date:"j M" }}
+            {% endif %}
+        </span>
     </summary>
 
-    <ul class="list-group list-group-flush">
+    <ul class="session-list">
         {% for s in weekend.sessions %}
-        <li class="list-group-item d-flex justify-content-between">
+        <li>
             {% if s.start <= now %}
-                <a href="{% url 'live' %}?session_key={{ s.session_key }}">{{ s.session_name }}</a>
+            <a class="session{% if s.session_name == 'Race' %} is-race{% endif %}{% if s.end >= now %} is-live{% endif %}"
+               href="{% url 'live' %}?session_key={{ s.session_key }}">
+                <span class="s-name">{{ s.session_name }}</span>
+                <span class="s-time">{{ s.local_start|date:"D j M, H:i" }}</span>
+                <span class="s-action">{% if s.end >= now %}Watch live{% else %}Replay{% endif %} &rarr;</span>
+            </a>
             {% else %}
-                <span>{{ s.session_name }}</span>
+            <div class="session is-pending{% if s.session_name == 'Race' %} is-race{% endif %}">
+                <span class="s-name">{{ s.session_name }}</span>
+                <span class="s-time">{{ s.local_start|date:"D j M, H:i" }}</span>
+                <span class="s-action">Not started</span>
+            </div>
             {% endif %}
-            <span>{{ s.local_start|date:"D j M · H:i" }} local</span>
         </li>
         {% endfor %}
     </ul>
