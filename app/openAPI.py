@@ -1,3 +1,4 @@
+import re
 from datetime import datetime, timedelta, timezone
 
 import requests
@@ -14,10 +15,20 @@ def get_api_data(endpoint, **params):
 
 # ---------- Drivers and results ----------
 
+def hi_res_headshot(url, width=440):
+    """OpenF1 headshot URLs request a small thumbnail; ask for a bigger one."""
+    if not url:
+        return url
+    url = re.sub(r'\bw_\d+', f'w_{width}', url)                 # newer URLs: .../c_lfill,w_48/...
+    url = url.replace('.transform/1col/', '.transform/4col/')  # older URLs: ....png.transform/1col/image.png
+    return url
+
+
 def get_drivers(session_key):
     drivers = get_api_data('drivers', session_key=session_key)
     for driver in drivers:
         driver['full_name'] = driver['full_name'].title()
+        driver['headshot_url'] = hi_res_headshot(driver.get('headshot_url'))
     return drivers
 
 
