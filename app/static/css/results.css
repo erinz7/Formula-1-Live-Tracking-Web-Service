@@ -115,8 +115,25 @@
     color: #9ca3af;
 }
 
+.race-title-row {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+.race-flag {
+    width: 1.9rem;
+    height: 1.3rem;
+    flex-shrink: 0;
+    object-fit: cover;
+    border-radius: 3px;
+    border: 1px solid #3a3d4c;
+}
+
 .race-title {
     margin: 0;
+    padding: 0;
+    text-align: left;
     font-size: 1.15rem;
     font-weight: 700;
     color: #ffffff;

@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 import requests
 
 BASE_URL = 'https://api.openf1.org/v1'
-TIMEOUT = 10  # seconds
+TIMEOUT = 10
 
 
 def get_api_data(endpoint, **params):
@@ -13,14 +13,11 @@ def get_api_data(endpoint, **params):
     return resp.json()
 
 
-# ---------- Drivers and results ----------
-
 def hi_res_headshot(url, width=440):
-    """OpenF1 headshot URLs request a small thumbnail; ask for a bigger one."""
     if not url:
         return url
-    url = re.sub(r'\bw_\d+', f'w_{width}', url)                 # newer URLs: .../c_lfill,w_48/...
-    url = url.replace('.transform/1col/', '.transform/4col/')  # older URLs: ....png.transform/1col/image.png
+    url = re.sub(r'\bw_\d+', f'w_{width}', url)
+    url = url.replace('.transform/1col/', '.transform/4col/')
     return url
 
 
@@ -41,14 +38,31 @@ def get_race_results(session_key):
 
 
 def fetch_circuit_images(season):
-    """Map of meeting name -> track layout image URL for a season."""
     return {m['meeting_name']: m.get('circuit_image') for m in get_meetings(season)}
 
 
-# ---------- Sessions / Live ----------
-
 def get_meetings(year):
     return get_api_data('meetings', year=year)
+
+
+def get_flags_by_date(year):
+    if int(year) < 2023:
+        return {}
+    flags = {}
+    for m in get_meetings(year):
+        flag = m.get('country_flag')
+        if not flag or not m.get('date_start'):
+            continue
+        start = datetime.fromisoformat(m['date_start']).date()
+        if m.get('date_end'):
+            end = datetime.fromisoformat(m['date_end']).date()
+        else:
+            end = start + timedelta(days=3)
+        day = start
+        while day <= end:
+            flags.setdefault(day.isoformat(), flag)
+            day += timedelta(days=1)
+    return flags
 
 
 def get_sessions(year):
@@ -61,7 +75,6 @@ def get_session(session_key):
 
 
 def _is_real_session(s):
-    # skip cancelled sessions and pre-season testing ("Day 1", "Day 2", ...)
     return not s.get('is_cancelled') and not s['session_name'].startswith('Day ')
 
 
@@ -95,7 +108,6 @@ def get_live_standings(session_key):
     positions = get_api_data('position', session_key=session_key)
     drivers = {d['driver_number']: d for d in get_drivers(session_key)}
 
-    # position updates arrive over time; keep each driver's most recent one
     latest = {}
     for p in sorted(positions, key=lambda p: p['date']):
         latest[p['driver_number']] = p['position']
@@ -111,8 +123,6 @@ def get_live_standings(session_key):
         })
     return standings
 
-
-# ---------- Schedule ----------
 
 def _parse_offset(offset):
     sign = -1 if offset.startswith('-') else 1
@@ -148,10 +158,7 @@ def get_schedule_by_day(year):
     ]
 
 
-# ---------- Race weekends (Live page) ----------
-
 def get_race_weekends(year):
-    """Race weekends for a year in calendar order, each with its sessions."""
     meetings = {m['meeting_key']: m for m in get_meetings(year)}
     weekends = {}
 

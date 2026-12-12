@@ -45,7 +45,12 @@
                             <span class="round-badge">R{{ race.round }}</span>
                             <span class="race-date">{{ race.date }}</span>
                         </div>
-                        <h2 class="race-title">{{ race.raceName }}</h2>
+                        <div class="race-title-row">
+                            {% if race.flag %}
+                            <img class="race-flag" src="{{ race.flag }}" alt="{{ race.Circuit.Location.country }} flag" loading="lazy">
+                            {% endif %}
+                            <h2 class="race-title">{{ race.raceName }}</h2>
+                        </div>
                         <p class="race-circuit">{{ race.Circuit.circuitName }} &mdash; {{ race.Circuit.Location.locality }}, {{ race.Circuit.Location.country }}</p>
                     </div>
 

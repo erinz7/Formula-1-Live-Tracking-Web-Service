@@ -9,7 +9,14 @@ from django.core.cache import cache
 from django.http import Http404
 from django.shortcuts import redirect, render
 
-from .openAPI import get_drivers, get_live_standings, get_race_weekends, get_session, split_weekends
+from .openAPI import (
+    get_drivers,
+    get_flags_by_date,
+    get_live_standings,
+    get_race_weekends,
+    get_session,
+    split_weekends,
+)
 from .forms import JoinForm, LoginForm, PreferencesForm
 from .jolpicaAPI import (
     annotate_weekends,
@@ -374,6 +381,18 @@ def results(request):
     except JOLPICA_ERRORS:
         log.exception("Could not load %s results", season)
         error = "Couldn't load results right now. Try again in a minute."
+
+    try:
+        flags = cache.get_or_set(
+            f"openf1_flags_{season}",
+            lambda: get_flags_by_date(season),
+            timeout=DAY,
+        )
+    except JOLPICA_ERRORS:
+        log.exception("Could not load %s flags", season)
+        flags = {}
+    for race in races:
+        race['flag'] = flags.get(race.get('date'))
 
     return render(request, 'app/results.html', {
         'races': races,
