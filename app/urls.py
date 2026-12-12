@@ -1,9 +1,11 @@
 from django.contrib.auth import views as auth_views
 from django.urls import path
+from django.views.generic import TemplateView
 from . import views
 
 urlpatterns = [
     path('', views.home, name='home'),
+    path('about/', TemplateView.as_view(template_name='app/about.html'), name='about'),
     path('live/', views.live, name='live'),
     path('schedule/', views.schedule, name='schedule'),
     path('standings/', views.standings, name='standings'),

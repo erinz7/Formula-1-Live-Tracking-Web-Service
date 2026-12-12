@@ -1,0 +1,240 @@
+/* About page */
+
+.about-page {
+    --accent: #e10600;
+    --surface: rgba(128, 128, 128, 0.12);
+    --surface-strong: rgba(128, 128, 128, 0.2);
+    --line: rgba(128, 128, 128, 0.28);
+    --muted: rgba(150, 150, 150, 1);
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 1.5rem 1rem 3rem;
+    color: #ffffff;
+}
+
+/* undo the global h2 / p styles from style.css on this page */
+.about-page h2 { padding: 0; text-align: left; }
+.about-page p  { font-weight: 400; }
+
+.about-page .muted { color: var(--muted); }
+.about-page .accent { color: var(--accent); }
+
+.about-page .eyebrow {
+    display: inline-block;
+    margin-bottom: 0.9rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--accent);
+}
+
+/* ---------- hero ---------- */
+
+.about-hero {
+    position: relative;
+    padding: 2.5rem;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    overflow: hidden;
+    background:
+        radial-gradient(circle at 85% 10%, rgba(225, 6, 0, 0.28), transparent 55%),
+        repeating-linear-gradient(115deg, rgba(225, 6, 0, 0.07) 0 2px, transparent 2px 22px),
+        var(--surface);
+}
+
+.about-hero::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 5px;
+    background: var(--accent);
+}
+
+.about-hero h1 {
+    margin: 0 0 1rem;
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(1.8rem, 4.4vw, 3rem);
+    line-height: 1.12;
+    text-transform: uppercase;
+}
+
+.about-hero .lead {
+    max-width: 44rem;
+    margin: 0;
+    font-size: 1.05rem;
+    line-height: 1.6;
+    color: rgba(255, 255, 255, 0.85);
+}
+
+/* ---------- sections ---------- */
+
+.about-section { margin-top: 2rem; }
+
+.about-page .section-title {
+    margin: 0 0 1rem;
+    padding-left: 0.7rem;
+    border-left: 4px solid var(--accent);
+    font-family: 'Orbitron', sans-serif;
+    font-size: 1.2rem;
+    font-weight: 700;
+}
+
+/* feature cards */
+
+.feature-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+}
+
+.feature-card {
+    display: block;
+    padding: 1.3rem;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--surface);
+    color: inherit;
+    text-decoration: none;
+    transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.feature-card:hover {
+    color: inherit;
+    border-color: var(--accent);
+    transform: translateY(-3px);
+}
+
+.feature-tag {
+    display: inline-block;
+    margin-bottom: 0.6rem;
+    padding: 0.15rem 0.6rem;
+    border-radius: 999px;
+    background: rgba(225, 6, 0, 0.18);
+    color: var(--accent);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.feature-card h3 {
+    margin: 0 0 0.4rem;
+    font-size: 1.05rem;
+    font-weight: 800;
+}
+
+.feature-card p {
+    margin: 0;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    color: var(--muted);
+}
+
+/* data + tech panels */
+
+.about-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.25rem;
+    margin-top: 2rem;
+}
+
+.about-panel {
+    padding: 1.4rem;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--surface);
+}
+
+.info-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.info-list li {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    padding: 0.7rem 0;
+    border-bottom: 1px solid var(--line);
+}
+
+.info-list li:last-child { border-bottom: 0; }
+.info-list span { font-size: 0.9rem; color: var(--muted); }
+
+.tech-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0 0 1rem;
+    padding: 0;
+    list-style: none;
+}
+
+.tech-list li {
+    padding: 0.35rem 0.8rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--surface-strong);
+    font-size: 0.85rem;
+    font-weight: 700;
+}
+
+.about-panel p { margin: 0; font-size: 0.9rem; line-height: 1.5; }
+
+/* team */
+
+.team-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+}
+
+.team-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 1.4rem 1rem;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--surface);
+    text-align: center;
+}
+
+.team-avatar {
+    display: grid;
+    place-items: center;
+    width: 3.4rem;
+    height: 3.4rem;
+    margin-bottom: 0.5rem;
+    border-radius: 50%;
+    background: var(--accent);
+    font-family: 'Orbitron', sans-serif;
+    font-size: 1.3rem;
+    font-weight: 700;
+}
+
+.team-card .muted { font-size: 0.85rem; }
+
+.disclaimer {
+    margin: 2.5rem 0 0;
+    font-size: 0.78rem;
+    text-align: center;
+    color: var(--muted);
+}
+
+/* ---------- small screens ---------- */
+
+@media (max-width: 900px) {
+    .feature-grid { grid-template-columns: 1fr 1fr; }
+}
+
+@media (max-width: 700px) {
+    .about-hero { padding: 1.6rem 1.2rem; }
+    .feature-grid,
+    .about-grid,
+    .team-grid { grid-template-columns: 1fr; }
+}

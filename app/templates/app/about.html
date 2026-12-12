@@ -1,0 +1,111 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}About | F1 Live Tracking{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/about.css' %}">
+{% endblock %}
+
+{% block content %}
+<main class="about-page">
+
+    <section class="about-hero">
+        <span class="eyebrow">About us</span>
+        <h1>Built by fans, <span class="accent">for fans.</span></h1>
+        <p class="lead">
+            F1 Tracking brings live timing, session replays, results and standings together in one place,
+            so you can follow every Formula 1 weekend without jumping between apps and websites.
+        </p>
+    </section>
+
+    <section class="about-section">
+        <h2 class="section-title">What you can do</h2>
+        <div class="feature-grid">
+            <a class="feature-card" href="{% url 'live' %}">
+                <span class="feature-tag">Live</span>
+                <h3>Live timing &amp; replays</h3>
+                <p>Follow sessions as they happen, replay any past session, track map and race control feed.</p>
+            </a>
+            <a class="feature-card" href="{% url 'schedule' %}">
+                <span class="feature-tag">Schedule</span>
+                <h3>Race calendar</h3>
+                <p>Every race weekend of the season, with session times and a guide to each circuit.</p>
+            </a>
+            <a class="feature-card" href="{% url 'standings' %}">
+                <span class="feature-tag">Standings</span>
+                <h3>Championship standings</h3>
+                <p>Driver and constructor tables, updated after every round.</p>
+            </a>
+            <a class="feature-card" href="{% url 'results' %}">
+                <span class="feature-tag">Results</span>
+                <h3>Race results</h3>
+                <p>Full classifications, podiums and fastest laps for every race of the season.</p>
+            </a>
+            <a class="feature-card" href="{% url 'drivers' %}">
+                <span class="feature-tag">Drivers</span>
+                <h3>Drivers &amp; teams</h3>
+                <p>The full grid by team, with career stats for every driver.</p>
+            </a>
+            <a class="feature-card" href="{% url 'account' %}">
+                <span class="feature-tag">Account</span>
+                <h3>Your favorites</h3>
+                <p>Create a free account, follow the drivers and teams you care about, and get notified when something happens.</p>
+            </a>
+        </div>
+    </section>
+
+    <div class="about-grid">
+        <section class="about-panel">
+            <h2 class="section-title">Where the data comes from</h2>
+            <ul class="info-list">
+                <li>
+                    <strong>OpenF1</strong>
+                    <span>Live and historical timing: sessions, positions, laps, tyres, car locations and race control messages.</span>
+                </li>
+                <li>
+                    <strong>Jolpica F1</strong>
+                    <span>Schedules, results, championship standings, circuits and driver career history.</span>
+                </li>
+            </ul>
+        </section>
+
+        <section class="about-panel">
+            <h2 class="section-title">How it's built</h2>
+            <ul class="tech-list">
+                <li>Python</li>
+                <li>Django</li>
+                <li>JavaScript</li>
+                <li>Bootstrap</li>
+                <li>Docker</li>
+                <li>Google Cloud Run</li>
+            </ul>
+            <p class="muted">
+                Created as the final project for CSCI 565 at California State University, Chico.
+            </p>
+        </section>
+    </div>
+
+    <section class="about-section">
+        <h2 class="section-title">The team</h2>
+        <div class="team-grid">
+            <div class="team-card">
+                <div class="team-avatar" aria-hidden="true">M</div>
+                <strong>Matthew Hadley</strong>
+                <span class="muted">Developer</span>
+            </div>
+            <div class="team-card">
+                <div class="team-avatar" aria-hidden="true">Z</div>
+                <strong>Erin Zimmerman</strong>
+                <span class="muted">Developer</span>
+            </div>
+        </div>
+    </section>
+
+    <p class="disclaimer">
+        F1 Tracking is an unofficial student project and is not associated with Formula 1 or the FIA.
+        Formula 1, F1 and related marks are trademarks of Formula One Licensing B.V.
+    </p>
+
+</main>
+{% endblock %}
