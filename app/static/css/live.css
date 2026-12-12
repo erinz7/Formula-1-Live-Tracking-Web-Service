@@ -154,6 +154,15 @@
     text-align: center;
 }
 
+.weekend-flag {
+    width: 2rem;
+    height: 1.35rem;
+    flex-shrink: 0;
+    object-fit: cover;
+    border-radius: 3px;
+    border: 1px solid var(--line);
+}
+
 .weekend-title { display: flex; flex-direction: column; min-width: 0; }
 .weekend-title strong { line-height: 1.25; }
 .weekend-title small { color: var(--muted); }

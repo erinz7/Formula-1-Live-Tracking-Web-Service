@@ -169,6 +169,8 @@ def get_race_weekends(year):
             'name': meeting.get('meeting_name', s.get('location', '')),
             'location': s.get('location', ''),
             'circuit': s.get('circuit_short_name', ''),
+            'country': meeting.get('country_name', s.get('country_name', '')),
+            'flag': meeting.get('country_flag'),
             'sessions': [],
         })
         weekend['sessions'].append({

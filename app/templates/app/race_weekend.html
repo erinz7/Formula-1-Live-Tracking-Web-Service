@@ -1,6 +1,9 @@
 <details class="weekend{% if open %} is-open{% endif %}"{% if open %} open{% endif %}>
     <summary>
         <span class="round">R{{ weekend.round }}</span>
+        {% if weekend.flag %}
+            <img class="weekend-flag" src="{{ weekend.flag }}" alt="{{ weekend.country }} flag" loading="lazy">
+        {% endif %}
         <span class="weekend-title">
             <strong>{{ weekend.name }}</strong>
             <small>{{ weekend.circuit }}{% if weekend.location and weekend.location != weekend.circuit %} &middot; {{ weekend.location }}{% endif %}</small>
