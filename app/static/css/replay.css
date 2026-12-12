@@ -295,3 +295,31 @@
     .replay-body { grid-template-columns: 1fr; }
     .replay-side { position: static; }
 }
+
+
+/* ---------- reordering animation ---------- */
+
+.tower tbody tr {
+    position: relative;     /* lets z-index lift a moving row above the others */
+    transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.tower tbody tr.gained { z-index: 2; }
+
+.tower tr.gained td { animation: gained-flash 1.2s ease-out; }
+.tower tr.lost td { animation: lost-flash 1.2s ease-out; }
+
+@keyframes gained-flash {
+    from { background: rgba(48, 209, 88, 0.35); }
+    to   { background: var(--surface); }
+}
+
+@keyframes lost-flash {
+    from { background: rgba(255, 59, 48, 0.3); }
+    to   { background: var(--surface); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tower tbody tr { transition: none; }
+    .tower tr.gained td, .tower tr.lost td { animation: none; }
+}

@@ -36,6 +36,9 @@
     var lastOrder = '';
     var currentPos = {};    // driver number -> current race position
     var selected = null;    // driver number picked in the tower
+    var jumping = false;    // true while seeking, so rows snap instead of sliding
+    var reduceMotion = window.matchMedia &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     // track map state
     var paths = {};         // driver number -> {t, x, y}
@@ -166,6 +169,59 @@
         }
     }
 
+    // briefly tint a row green (gained a place) or red (lost one)
+    function flash(tr, cls) {
+        tr.classList.remove('gained', 'lost');
+        void tr.offsetWidth;    // restart the animation if it is already running
+        tr.classList.add(cls);
+        clearTimeout(tr.flashTimer);
+        tr.flashTimer = setTimeout(function () { tr.classList.remove(cls); }, 1200);
+    }
+
+    // FLIP animation: measure where each row is on screen, reorder the rows,
+    // then slide every row from its old spot to its new one
+    function reorderRows(states, animate) {
+        animate = animate && !reduceMotion;
+        var before = {};
+        if (animate) {
+            states.forEach(function (x) {
+                var tr = rows[x.d.n].tr;
+                before[x.d.n] = tr.getBoundingClientRect().top;  // includes any slide in progress
+                tr.style.transition = 'none';
+                tr.style.transform = '';
+            });
+        }
+
+        states.forEach(function (x, index) {
+            var row = rows[x.d.n];
+            body.appendChild(row.tr);
+            row.prevIndex = row.index;
+            row.index = index;
+        });
+        if (!animate) { return; }
+
+        var moved = [];
+        states.forEach(function (x) {
+            var row = rows[x.d.n];
+            var delta = before[x.d.n] - row.tr.getBoundingClientRect().top;
+            if (Math.abs(delta) < 1) { return; }
+            // put the row back where it was on screen, with no transition...
+            row.tr.style.transform = 'translateY(' + delta + 'px)';
+            moved.push(row);
+        });
+
+        void body.offsetHeight;  // make the browser apply those positions first
+        // ...then let the CSS transition slide each row into place
+        moved.forEach(function (row) {
+            row.tr.style.transition = '';
+            row.tr.style.transform = '';
+            if (row.index !== row.prevIndex) {
+                flash(row.tr, row.index < row.prevIndex ? 'gained' : 'lost');
+            }
+        });
+        states.forEach(function (x) { rows[x.d.n].tr.style.transition = ''; });
+    }
+
     function renderTower() {
         var states = data.drivers.map(function (d) {
             return {d: d, s: stateAt(d.n, t)};
@@ -199,7 +255,8 @@
 
         var order = states.map(function (x) { return x.d.n; }).join(',');
         if (order !== lastOrder) {
-            states.forEach(function (x) { body.appendChild(rows[x.d.n].tr); });
+            // animate only during normal playback, not on first draw or when seeking
+            reorderRows(states, playing && !jumping && lastOrder !== '');
             lastOrder = order;
         }
 
@@ -447,7 +504,9 @@
 
     function seek(value) {
         t = Math.max(0, Math.min(duration, value));
+        jumping = true;
         render();
+        jumping = false;
         if (!playing) { playBtn.textContent = t >= duration ? 'Replay' : 'Play'; }
     }
 
